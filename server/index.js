@@ -2,11 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { fail } from './util.js';
-import accounts from './routes/accounts.js';
-import scholarships from './routes/scholarships.js';
+import lookups from './routes/lookups.js';
 import applications from './routes/applications.js';
-import documents from './routes/documents.js';
-import reports from './routes/reports.js';
 
 const app = express();
 
@@ -17,11 +14,8 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
-app.use('/api', accounts);
-app.use('/api', scholarships);
+app.use('/api', lookups);
 app.use('/api', applications);
-app.use('/api', documents);
-app.use('/api', reports);
 
 app.use('/api', (req, res) => fail(res, 404, 'Route not found'));
 

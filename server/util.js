@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import pool from './db.js';
 
 // ---------- Errors: always { error: "...", errors: ["..."] } ----------
@@ -11,7 +10,7 @@ export class HttpError extends Error {
   }
 }
 
-// fields = { first_name: 'First name is required', ... }
+// fields = { student_id: 'Please select a student', ... }
 export function invalid(fields) {
   const msgs = Object.values(fields);
   return new HttpError(400, msgs.join('. '), msgs, fields);
@@ -58,9 +57,6 @@ export async function withTx(fn) {
 
 // ---------- Input helpers ----------
 export const str = (v) => (typeof v === 'string' ? v.trim() : '');
-export const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '');
-export const phoneOk = (p) => /^[0-9+\-\s()]{7,20}$/.test(p || '');
-export const dateOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 
 // A positive whole number, or null
 export function parseId(v) {
@@ -78,25 +74,3 @@ export function idParam(router) {
     next();
   });
 }
-
-// ---------- Login checks ----------
-export function requireLogin(req, res, next) {
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch {
-    fail(res, 401, 'Please log in');
-  }
-}
-
-const requireRole = (...roles) => [
-  requireLogin,
-  (req, res, next) =>
-    roles.includes(req.user.role) ? next() : fail(res, 403, 'Not allowed for your role'),
-];
-
-export const requireStaff = requireRole('Staff', 'Admin');
-export const requireStudentOrAdmin = requireRole('Student', 'Admin');
-export const requireAdmin = requireRole('Admin');
-export const isStudent = (req) => req.user.role === 'Student';
