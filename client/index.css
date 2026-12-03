@@ -283,4 +283,19 @@ select:disabled, textarea:disabled { background: #f3f4fb; color: var(--muted); }
   .toolbar select { width: 100%; }
   .apply-form .actions { flex-wrap: wrap; }
   .auth-card { padding: 22px 16px; }
+  .main { width: 100%; }
+  .topbar { height: 52px; }
+  .content { max-width: 100%; }
+  /* tables that are not inside .table-wrap (Dashboard, Admin...) scroll inside their card */
+  .card { overflow-x: auto; }
+  .card table { min-width: 520px; }
+  .card .table-wrap table { min-width: 560px; }
+  .card ul, .card ol { padding-left: 20px; }
+}
+
+@media (max-width: 400px) {
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 14px 8px; }
+  .stat .value { font-size: 28px; }
+  .side-nav a, .side-logout { padding: 7px 10px; font-size: 13px; }
 }
