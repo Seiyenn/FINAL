@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { API, readJson } from '../api';
-import ApplicationForm from './ApplicationForm';
+import { getApplication } from '../api';
+import ApplicationForm from '../components/ApplicationForm';
 
 export default function EditApplication() {
   const { id } = useParams();
@@ -10,24 +10,20 @@ export default function EditApplication() {
 
   // load the saved values so the form opens pre-filled
   useEffect(() => {
-    fetch(`${API}/api/applications/${id}`)
-      .then(async (r) => {
-        const data = await readJson(r);
-        if (!r.ok) throw new Error(data.error || 'Could not load the application');
-        return data;
-      })
-      .then(setApp)
-      .catch((e) => setError(e.message));
+    getApplication(id).then(setApp).catch((e) => setError(e.message));
   }, [id]);
 
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!app) return <p>Loading...</p>;
+  if (app.current_status !== 'Pending') {
+    return <p className="error" role="alert">This application is {app.current_status}, so it can no longer be edited.</p>;
+  }
 
   return (
     <div>
       <div className="page-banner">
         <h1>Edit Application #{app.application_id}</h1>
-        <p>{app.student_name} ({app.student_number})</p>
+        <p>{app.scholarship_name}</p>
       </div>
       <ApplicationForm application={app} />
     </div>

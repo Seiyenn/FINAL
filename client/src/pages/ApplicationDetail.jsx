@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { API, readJson } from '../api';
+import { getApplication, deleteApplication } from '../api';
+import StatusBadge from '../components/StatusBadge';
 
 const fmt = (d) => new Date(d).toLocaleString('en-PH');
 
@@ -11,36 +12,28 @@ export default function ApplicationDetail() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch(`${API}/api/applications/${id}`)
-      .then(async (r) => {
-        const data = await readJson(r);
-        if (!r.ok) throw new Error(data.error || 'Could not load the application');
-        return data;
-      })
-      .then(setApp)
-      .catch((e) => setError(e.message));
+    getApplication(id).then(setApp).catch((e) => setError(e.message));
   }, [id]);
 
   async function remove() {
     if (!window.confirm(`Delete application #${app.application_id}? This cannot be undone.`)) return;
-    const res = await fetch(`${API}/api/applications/${id}`, { method: 'DELETE' });
-    if (res.status === 204) {
+    try {
+      await deleteApplication(id);
       navigate('/applications', { state: { notice: `Application #${id} was deleted.` } });
-    } else {
-      const data = await readJson(res);
-      setError(data.error || 'Could not delete the application.');
+    } catch (e) {
+      setError(e.message);
     }
   }
 
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!app) return <p>Loading...</p>;
 
+  const pending = app.current_status === 'Pending';
+
   return (
     <div>
       <h1>Application #{app.application_id}</h1>
-      <p>
-        <span className={`badge ${app.current_status.replace(' ', '-')}`}>{app.current_status}</span>
-      </p>
+      <p><StatusBadge status={app.current_status} /></p>
 
       <div className="card">
         <h2>Details</h2>
@@ -49,10 +42,25 @@ export default function ApplicationDetail() {
         <p><strong>Term:</strong> {app.academic_year} {app.semester}</p>
         <p><strong>Submitted:</strong> {fmt(app.submission_date)}</p>
         <p><strong>Notes:</strong> {app.notes || 'None'}</p>
-        <div className="cell-actions">
-          <Link className="btn" to={`/applications/${app.application_id}/edit`}>Edit</Link>
-          <button type="button" className="btn-danger" onClick={remove}>Delete</button>
-        </div>
+        {pending ? (
+          <div className="cell-actions">
+            <Link className="btn" to={`/applications/${app.application_id}/edit`}>Edit</Link>
+            <button type="button" className="btn-danger" onClick={remove}>Delete</button>
+          </div>
+        ) : (
+          <p className="hint">This application is {app.current_status}, so it can no longer be edited or deleted.</p>
+        )}
+      </div>
+
+      <div className="card">
+        <h2>Required documents</h2>
+        <ul>
+          {app.requirements.map((r) => (
+            <li key={r.requirement_name}>
+              {r.requirement_name} <span className="latest">({r.is_mandatory ? 'required' : 'optional'})</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="card">

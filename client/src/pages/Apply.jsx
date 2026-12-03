@@ -1,13 +1,15 @@
-import ApplicationForm from './ApplicationForm';
+import { useSearchParams } from 'react-router-dom';
+import ApplicationForm from '../components/ApplicationForm';
 
 export default function Apply() {
+  const [params] = useSearchParams(); // /apply?scholarship=3 comes from a scholarship page
   return (
     <div>
       <div className="page-banner">
-        <h1>New Application</h1>
-        <p>Choose the student, the scholarship and the term.</p>
+        <h1>Scholarship Application</h1>
+        <p>Choose the scholarship and the term you are applying for.</p>
       </div>
-      <ApplicationForm />
+      <ApplicationForm initialScholarship={params.get('scholarship') || ''} />
     </div>
   );
 }

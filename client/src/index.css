@@ -312,3 +312,13 @@ select:disabled, textarea:disabled { background: #f3f4fb; color: var(--muted); }
   .stat { padding: 14px 8px; }
   .stat .value { font-size: 28px; }
 }
+
+/* ---------- Sortable headers, clickable stat cards ---------- */
+.th-sort {
+  background: none; color: inherit; padding: 0; font: inherit; font-weight: 700;
+  text-align: left; cursor: pointer; border-radius: 0;
+}
+.th-sort:hover { background: none; color: var(--accent); }
+a.stat { display: block; color: inherit; }
+a.stat:hover { box-shadow: 0 2px 10px rgba(39, 33, 107, .2); }
+.card ul { margin: 8px 0 0; }

@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import pool from '../db.js';
-import { HttpError, invalid, wrap, withTx, str, parseId, idParam } from '../util.js';
+import { HttpError, invalid, wrap, withTx, str, parseId, idParam, STUDENT_ID } from '../util.js';
 
+// Applications of the signed-in student: list, view, add, edit, delete
 const router = Router();
 idParam(router);
 
 const STATUSES = ['Pending', 'Under Review', 'Approved', 'Rejected'];
-const TRANSITIONS = { Pending: ['Under Review'], 'Under Review': ['Approved', 'Rejected'] };
 
-// One application with the names (not just IDs) of its student, scholarship and term
+// One application with the names (not just IDs) of its scholarship and term
 async function getApplication(db, id) {
   const { rows } = await db.query(
     `SELECT a.application_id, a.student_id, a.scholarship_id, a.term_id,
@@ -20,8 +20,8 @@ async function getApplication(db, id) {
      JOIN students s ON s.student_id = a.student_id
      JOIN scholarships sch ON sch.scholarship_id = a.scholarship_id
      JOIN academic_term t ON t.term_id = a.term_id
-     WHERE a.application_id = $1`,
-    [id]
+     WHERE a.application_id = $1 AND a.student_id = $2`,
+    [id, STUDENT_ID]
   );
   return rows[0];
 }
@@ -29,13 +29,11 @@ async function getApplication(db, id) {
 // Reads and checks the form fields (shared by add and edit)
 function readApplication(body) {
   const a = {
-    student_id: parseId(body.student_id),
     scholarship_id: parseId(body.scholarship_id),
     term_id: parseId(body.term_id),
     notes: str(body.notes) || null,
   };
   const f = {};
-  if (!a.student_id) f.student_id = 'Please select a student';
   if (!a.scholarship_id) f.scholarship_id = 'Please select a scholarship';
   if (!a.term_id) f.term_id = 'Please select an academic term';
   if (a.notes && a.notes.length > 1000) f.notes = 'Notes must be 1000 characters or less';
@@ -43,30 +41,35 @@ function readApplication(body) {
   return a;
 }
 
-// The chosen student, scholarship and term must really exist
-async function checkRefs(db, a) {
-  const { rows } = await db.query(
-    `SELECT (SELECT COUNT(*) FROM students WHERE student_id = $1) AS s,
-            (SELECT COUNT(*) FROM scholarships WHERE scholarship_id = $2) AS sch,
-            (SELECT COUNT(*) FROM academic_term WHERE term_id = $3) AS t`,
-    [a.student_id, a.scholarship_id, a.term_id]
-  );
+// Business rules: the scholarship must be open and the term must not be over
+async function checkRules(db, a, current) {
   const f = {};
-  if (!rows[0].s) f.student_id = 'That student does not exist';
-  if (!rows[0].sch) f.scholarship_id = 'That scholarship does not exist';
-  if (!rows[0].t) f.term_id = 'That academic term does not exist';
+  if (!current || current.scholarship_id !== a.scholarship_id) {
+    const r = await db.query(
+      `SELECT (CURRENT_DATE BETWEEN application_start_date AND application_end_date) AS is_open
+       FROM scholarships WHERE scholarship_id = $1`,
+      [a.scholarship_id]
+    );
+    if (r.rows.length === 0) f.scholarship_id = 'That scholarship does not exist';
+    else if (!r.rows[0].is_open) f.scholarship_id = 'This scholarship is not open for applications';
+  }
+  if (!current || current.term_id !== a.term_id) {
+    const r = await db.query(
+      'SELECT (CURRENT_DATE > end_date) AS is_past FROM academic_term WHERE term_id = $1',
+      [a.term_id]
+    );
+    if (r.rows.length === 0) f.term_id = 'That academic term does not exist';
+    else if (r.rows[0].is_past) f.term_id = 'That academic term has already ended';
+  }
   if (Object.keys(f).length) throw invalid(f);
-}
 
-async function assertNoDuplicate(db, a, ignoreId) {
-  const { rows } = await db.query(
+  const dup = await db.query(
     `SELECT 1 FROM applications
-     WHERE student_id = $1 AND scholarship_id = $2 AND term_id = $3
-       AND application_id <> $4`,
-    [a.student_id, a.scholarship_id, a.term_id, ignoreId]
+     WHERE student_id = $1 AND scholarship_id = $2 AND term_id = $3 AND application_id <> $4`,
+    [STUDENT_ID, a.scholarship_id, a.term_id, current ? current.application_id : 0]
   );
-  if (rows.length > 0) {
-    throw new HttpError(409, 'This student already applied for this scholarship in this term');
+  if (dup.rows.length > 0) {
+    throw new HttpError(409, 'You already applied for this scholarship in this term');
   }
 }
 
@@ -86,7 +89,7 @@ async function addHistory(db, id, status, remarks) {
 }
 
 // ---------- List with search and filter ----------
-// ?q=text (student, ID number, scholarship, year)  ?status=Pending
+// ?q=text (scholarship, year, term)  ?status=Pending
 router.get('/applications', wrap(async (req, res) => {
   const status = str(req.query.status) || null;
   if (status && !STATUSES.includes(status)) throw invalid({ status: 'Unknown status' });
@@ -94,21 +97,19 @@ router.get('/applications', wrap(async (req, res) => {
   const like = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : null;
 
   const { rows } = await pool.query(
-    `SELECT a.application_id, a.student_id, a.scholarship_id, a.term_id,
+    `SELECT a.application_id, a.scholarship_id, a.term_id,
             a.submission_date, a.current_status, a.notes,
-            s.student_number,
-            s.first_name || ' ' || s.last_name AS student_name,
             sch.scholarship_name, t.academic_year, t.semester
      FROM applications a
-     JOIN students s ON s.student_id = a.student_id
      JOIN scholarships sch ON sch.scholarship_id = a.scholarship_id
      JOIN academic_term t ON t.term_id = a.term_id
-     WHERE ($1::text IS NULL OR a.current_status = $1)
-       AND ($2::text IS NULL OR s.first_name || ' ' || s.last_name ILIKE $2
-            OR s.student_number ILIKE $2 OR sch.scholarship_name ILIKE $2
-            OR t.academic_year ILIKE $2)
+     WHERE a.student_id = $1
+       AND ($2::text IS NULL OR a.current_status = $2)
+       AND ($3::text IS NULL OR sch.scholarship_name ILIKE $3
+            OR t.academic_year ILIKE $3 OR t.semester ILIKE $3
+            OR a.notes ILIKE $3)
      ORDER BY a.submission_date DESC`,
-    [status, like]
+    [STUDENT_ID, status, like]
   );
   res.json(rows);
 }));
@@ -125,21 +126,28 @@ router.get('/applications/:id', wrap(async (req, res) => {
      WHERE application_id = $1 ORDER BY history_no`,
     [id]
   );
-  res.json({ ...app, history: history.rows });
+  const requirements = await pool.query(
+    `SELECT rt.requirement_name, sr.is_mandatory
+     FROM scholarship_requirement sr
+     JOIN requirement_type rt ON rt.requirement_id = sr.requirement_id
+     WHERE sr.scholarship_id = $1
+     ORDER BY sr.is_mandatory DESC, rt.requirement_name`,
+    [app.scholarship_id]
+  );
+  res.json({ ...app, history: history.rows, requirements: requirements.rows });
 }));
 
 // ---------- Add ----------
 router.post('/applications', wrap(async (req, res) => {
   const a = readApplication(req.body);
   const created = await withTx(async (db) => {
-    await checkRefs(db, a);
-    await assertNoDuplicate(db, a, 0);
+    await checkRules(db, a, null);
     const ins = await db.query(
       `INSERT INTO applications
        (student_id, scholarship_id, term_id, submission_date, current_status, notes)
        VALUES ($1, $2, $3, NOW(), 'Pending', $4)
        RETURNING application_id`,
-      [a.student_id, a.scholarship_id, a.term_id, a.notes]
+      [STUDENT_ID, a.scholarship_id, a.term_id, a.notes]
     );
     const id = ins.rows[0].application_id;
     await addHistory(db, id, 'Pending', 'Application submitted');
@@ -148,55 +156,45 @@ router.post('/applications', wrap(async (req, res) => {
   res.status(201).json(created);
 }));
 
-// ---------- Edit ----------
+// ---------- Edit (only while Pending) ----------
 router.put('/applications/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const a = readApplication(req.body);
-  const newStatus = str(req.body.current_status);
-  const remarks = str(req.body.remarks) || null;
-  if (newStatus && !STATUSES.includes(newStatus)) throw invalid({ current_status: 'Invalid status' });
 
   const updated = await withTx(async (db) => {
     const found = await db.query(
-      'SELECT current_status FROM applications WHERE application_id = $1 FOR UPDATE',
-      [id]
+      `SELECT application_id, scholarship_id, term_id, current_status
+       FROM applications WHERE application_id = $1 AND student_id = $2 FOR UPDATE`,
+      [id, STUDENT_ID]
     );
     if (found.rows.length === 0) throw new HttpError(404, 'Application not found');
-    const current = found.rows[0].current_status;
-
-    await checkRefs(db, a);
-    await assertNoDuplicate(db, a, id);
-
-    const changing = newStatus && newStatus !== current;
-    if (changing) {
-      if (!TRANSITIONS[current]?.includes(newStatus)) {
-        throw invalid({ current_status: `Cannot change status from ${current} to ${newStatus}` });
-      }
-      if (newStatus === 'Rejected' && !remarks) {
-        throw invalid({ remarks: 'Remarks are required when rejecting an application' });
-      }
+    if (found.rows[0].current_status !== 'Pending') {
+      throw new HttpError(400, 'Only pending applications can be edited');
     }
-
+    await checkRules(db, a, found.rows[0]);
     await db.query(
-      `UPDATE applications
-       SET student_id = $1, scholarship_id = $2, term_id = $3, notes = $4
-       WHERE application_id = $5`,
-      [a.student_id, a.scholarship_id, a.term_id, a.notes, id]
+      `UPDATE applications SET scholarship_id = $1, term_id = $2, notes = $3
+       WHERE application_id = $4`,
+      [a.scholarship_id, a.term_id, a.notes, id]
     );
-    if (changing) {
-      await db.query('UPDATE applications SET current_status = $1 WHERE application_id = $2', [newStatus, id]);
-      await addHistory(db, id, newStatus, remarks);
-    }
     return getApplication(db, id);
   });
   res.json(updated);
 }));
 
-// ---------- Delete ----------
+// ---------- Delete / withdraw (only while Pending) ----------
 router.delete('/applications/:id', wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  const found = await pool.query(
+    'SELECT current_status FROM applications WHERE application_id = $1 AND student_id = $2',
+    [id, STUDENT_ID]
+  );
+  if (found.rows.length === 0) throw new HttpError(404, 'Application not found');
+  if (found.rows[0].current_status !== 'Pending') {
+    throw new HttpError(400, 'Only pending applications can be deleted');
+  }
   // history rows go with the application (ON DELETE CASCADE)
-  const r = await pool.query('DELETE FROM applications WHERE application_id = $1', [Number(req.params.id)]);
-  if (r.rowCount === 0) throw new HttpError(404, 'Application not found');
+  await pool.query('DELETE FROM applications WHERE application_id = $1 AND student_id = $2', [id, STUDENT_ID]);
   res.status(204).end();
 }));
 

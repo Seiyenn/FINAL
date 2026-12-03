@@ -74,3 +74,6 @@ export function idParam(router) {
     next();
   });
 }
+
+// The app runs as one signed-in student (no login screen)
+export const STUDENT_ID = parseId(process.env.DEMO_STUDENT_ID) || 1;

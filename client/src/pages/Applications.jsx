@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { API, readJson } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { listApplications, deleteApplication } from '../api';
 import Pager, { usePaging } from '../Pager';
+import SearchBar from '../components/SearchBar';
+import ApplicationTable from '../components/ApplicationTable';
+
+// value used to sort each column
+const sortValue = (a, key) =>
+  key === 'term' ? `${a.academic_year} ${a.semester}` : a[key];
 
 export default function Applications() {
   const location = useLocation();
+  const [params] = useSearchParams(); // /applications?status=Pending comes from the dashboard
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -12,7 +19,8 @@ export default function Applications() {
   const [notice, setNotice] = useState(location.state?.notice || '');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [status, setStatus] = useState(params.get('status') || '');
+  const [sort, setSort] = useState({ key: 'submission_date', dir: 'desc' }); // newest first
 
   // wait a moment after typing before asking the server
   useEffect(() => {
@@ -24,41 +32,37 @@ export default function Applications() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    const params = new URLSearchParams();
-    if (query) params.set('q', query);
-    if (statusFilter) params.set('status', statusFilter);
-
-    fetch(`${API}/api/applications?${params}`)
-      .then((r) => {
-        if (!r.ok) throw new Error();
-        return r.json();
-      })
+    listApplications({ q: query, status })
       .then((data) => !cancelled && setItems(data))
-      .catch(() => !cancelled && setError('Could not load applications. Please try again.'))
+      .catch((err) => !cancelled && setError(err.message))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, [query, statusFilter]);
+  }, [query, status]);
 
-  const paging = usePaging(items, 10, query + statusFilter);
+  const sorted = useMemo(() => {
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    return [...items].sort((x, y) => {
+      const a = sortValue(x, sort.key);
+      const b = sortValue(y, sort.key);
+      return (a < b ? -1 : a > b ? 1 : 0) * dir;
+    });
+  }, [items, sort]);
+
+  const paging = usePaging(sorted, 10, query + status + sort.key + sort.dir);
+
+  const onSort = (key) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
   async function remove(a) {
-    const ok = window.confirm(
-      `Delete application #${a.application_id} (${a.student_name}, ${a.scholarship_name})? This cannot be undone.`
-    );
-    if (!ok) return;
+    if (!window.confirm(`Delete application #${a.application_id} (${a.scholarship_name})? This cannot be undone.`)) return;
     setNotice('');
     setError('');
     try {
-      const res = await fetch(`${API}/api/applications/${a.application_id}`, { method: 'DELETE' });
-      if (res.status === 204) {
-        setItems((list) => list.filter((x) => x.application_id !== a.application_id));
-        setNotice(`Application #${a.application_id} was deleted.`);
-      } else {
-        const data = await readJson(res);
-        setError(data.error || 'Could not delete the application.');
-      }
-    } catch {
-      setError('Cannot reach the server. Please try again.');
+      await deleteApplication(a.application_id);
+      setItems((list) => list.filter((x) => x.application_id !== a.application_id));
+      setNotice(`Application #${a.application_id} was deleted.`);
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -66,8 +70,8 @@ export default function Applications() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Applications</h1>
-          <p className="page-sub">Track scholarship applications and their status.</p>
+          <h1>My Applications</h1>
+          <p className="page-sub">Track your scholarship applications and their status.</p>
         </div>
         <Link className="btn" to="/apply">New application</Link>
       </div>
@@ -76,77 +80,15 @@ export default function Applications() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="card">
-        <div className="toolbar">
-          <input
-            type="search"
-            aria-label="Search applications"
-            placeholder="Search student, ID or scholarship..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <select
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All Status</option>
-            <option>Pending</option>
-            <option>Under Review</option>
-            <option>Approved</option>
-            <option>Rejected</option>
-          </select>
-        </div>
-
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Student</th>
-                <th>Scholarship</th>
-                <th>Term</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paging.shown.map((a) => (
-                <tr key={a.application_id}>
-                  <td>{a.application_id}</td>
-                  <td>{a.student_name}<div className="latest">{a.student_number}</div></td>
-                  <td>{a.scholarship_name}</td>
-                  <td>{a.academic_year} {a.semester}</td>
-                  <td>
-                    <span className={`badge ${a.current_status.replace(' ', '-')}`}>
-                      {a.current_status}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="cell-actions">
-                      <Link className="btn btn-sm" to={`/applications/${a.application_id}`}>View</Link>
-                      <Link className="btn btn-sm btn-outline" to={`/applications/${a.application_id}/edit`}>
-                        Edit
-                      </Link>
-                      <button type="button" className="btn-sm btn-danger" onClick={() => remove(a)}>
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {loading && (
-                <tr><td colSpan="6" className="empty">Loading applications...</td></tr>
-              )}
-              {!loading && items.length === 0 && !error && (
-                <tr>
-                  <td colSpan="6" className="empty">
-                    {query || statusFilter ? 'No applications match your search.' : 'No applications yet.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <SearchBar search={search} onSearch={setSearch} status={status} onStatus={setStatus} />
+        <ApplicationTable
+          rows={paging.shown}
+          sort={sort}
+          onSort={onSort}
+          onDelete={remove}
+          loading={loading}
+          filtered={!!(query || status)}
+        />
         <Pager paging={paging} />
       </div>
     </div>
