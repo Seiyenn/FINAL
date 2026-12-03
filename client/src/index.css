@@ -247,3 +247,68 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .badge.New { background: var(--accent); color: #fff; }
 .reason { color: #991b1b; font-size: 13px; margin-top: 4px; }
 .latest { font-size: 13px; color: var(--muted); }
+/* ---------- Accessibility ---------- */
+:focus-visible { outline: 3px solid #8f89f0; outline-offset: 2px; }
+.label-text { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+.field-error { font-size: 13px; margin: 4px 0 0; }
+[aria-invalid='true'] { border-color: #b91c1c; }
+select:disabled, textarea:disabled { background: #f3f4fb; color: var(--muted); }
+
+/* ---------- Tables scroll sideways inside their card on narrow screens ---------- */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-wrap table { min-width: 560px; }
+
+/* ---------- Hamburger and phone drawer ---------- */
+.hamburger { display: none; }
+.backdrop { display: none; }
+
+/* ---------- Phones (down to 360 px) ---------- */
+@media (max-width: 800px) {
+  /* the sidebar becomes a drawer that starts closed */
+  .sidebar {
+    position: fixed; top: 0; left: 0; z-index: 50;
+    width: 260px; max-width: 85vw; height: 100vh; height: 100dvh;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform .2s ease, visibility .2s;
+  }
+  .sidebar.open { transform: translateX(0); visibility: visible; box-shadow: 4px 0 20px rgba(0,0,0,.35); }
+  .backdrop.show {
+    display: block; position: fixed; inset: 0; z-index: 40; background: rgba(20, 16, 60, .5);
+  }
+  .brand img { width: 72px; height: 72px; }
+
+  .topbar .hamburger {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0; background: none; border-radius: 8px;
+  }
+  .topbar .hamburger:hover { background: var(--bg); }
+  .bars, .bars::before, .bars::after {
+    display: block; width: 22px; height: 2px; background: var(--text); border-radius: 2px;
+    content: ''; position: relative;
+  }
+  .bars::before { position: absolute; top: -7px; }
+  .bars::after { position: absolute; top: 7px; }
+
+  .layout { display: block; }
+  .main { width: 100%; }
+  .topbar { height: 56px; padding: 0 8px; gap: 4px; }
+  .content { padding: 16px; max-width: 100%; }
+  h1 { font-size: 24px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .card { padding: 16px; overflow-x: auto; }
+  .page-head { flex-direction: column; align-items: stretch; }
+  .toolbar input { min-width: 0; width: 100%; }
+  .toolbar select { width: 100%; }
+  .apply-form .actions { flex-wrap: wrap; }
+  .auth-card { padding: 22px 16px; }
+  /* tables scroll sideways inside their card */
+  .card table { min-width: 520px; }
+  .card .table-wrap table { min-width: 560px; }
+  .card ul, .card ol { padding-left: 20px; }
+}
+
+@media (max-width: 400px) {
+  .stats { gap: 10px; }
+  .stat { padding: 14px 8px; }
+  .stat .value { font-size: 28px; }
+}
