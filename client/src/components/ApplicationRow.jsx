@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import StatusBadge from './StatusBadge';
+import { STEPS, progressOf } from '../progress';
 
 const fmt = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -7,6 +8,7 @@ const fmt = (d) =>
 // One table row. Edit and Delete only appear while the application is Pending.
 export default function ApplicationRow({ application: a, onDelete }) {
   const pending = a.current_status === 'Pending';
+  const step = progressOf(a);
   return (
     <tr>
       <td>{a.application_id}</td>
@@ -14,6 +16,19 @@ export default function ApplicationRow({ application: a, onDelete }) {
       <td>{a.academic_year} {a.semester}</td>
       <td>{fmt(a.submission_date)}</td>
       <td><StatusBadge status={a.current_status} /></td>
+      <td>
+        <div
+          className={`progress ${a.current_status.replace(' ', '-')}`}
+          role="progressbar"
+          aria-label="Application progress"
+          aria-valuemin={0}
+          aria-valuemax={STEPS}
+          aria-valuenow={step}
+        >
+          <span style={{ width: `${(step / STEPS) * 100}%` }} />
+        </div>
+        <div className="latest">Step {step} of {STEPS}</div>
+      </td>
       <td>
         <div className="cell-actions">
           <Link className="btn btn-sm" to={`/applications/${a.application_id}`}>View</Link>

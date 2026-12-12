@@ -8,6 +8,8 @@ const COLUMNS = [
   ['current_status', 'Status'],
 ];
 
+// progress is not sortable, so it has no key in COLUMNS
+
 // Table with sortable headers and the loading / empty / error rows
 export default function ApplicationTable({ rows, sort, onSort, onDelete, loading, filtered }) {
   return (
@@ -26,6 +28,7 @@ export default function ApplicationTable({ rows, sort, onSort, onDelete, loading
                 </button>
               </th>
             ))}
+            <th scope="col">Progress</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -33,10 +36,10 @@ export default function ApplicationTable({ rows, sort, onSort, onDelete, loading
           {rows.map((a) => (
             <ApplicationRow key={a.application_id} application={a} onDelete={onDelete} />
           ))}
-          {loading && <tr><td colSpan="6" className="empty">Loading applications...</td></tr>}
+          {loading && <tr><td colSpan="7" className="empty">Loading applications...</td></tr>}
           {!loading && rows.length === 0 && (
             <tr>
-              <td colSpan="6" className="empty">
+              <td colSpan="7" className="empty">
                 {filtered ? 'No applications match your search.' : 'No applications yet.'}
               </td>
             </tr>

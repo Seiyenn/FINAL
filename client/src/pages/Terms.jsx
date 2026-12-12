@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { listTerms } from '../api';
 
 const fmt = (d) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
+    month: 'short', day: 'numeric', year: 'numeric',
+  });
 
 export default function Terms() {
   const [terms, setTerms] = useState(null);
@@ -17,8 +19,12 @@ export default function Terms() {
 
   return (
     <div>
-      <h1>Academic Terms</h1>
-      <p className="page-sub">The terms you can apply under.</p>
+      <div className="page-head">
+        <div>
+          <h1>Academic Terms</h1>
+          <p className="page-sub">The terms you can apply under.</p>
+        </div>
+      </div>
 
       <div className="card">
         <div className="table-wrap">

@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { getScholarship } from '../api';
 
 const fmt = (d) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
+    month: 'short', day: 'numeric', year: 'numeric',
+  });
 
 export default function ScholarshipDetail() {
   const { id } = useParams();
@@ -17,23 +19,42 @@ export default function ScholarshipDetail() {
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!s) return <p>Loading...</p>;
 
+  const label = s.is_open ? 'Open' : 'Closed';
+
   return (
     <div>
-      <h1>{s.scholarship_name}</h1>
-      <p>
-        <span className={`badge ${s.is_open ? 'Active' : 'Inactive'}`}>{s.is_open ? 'Open' : 'Closed'}</span>
-      </p>
-
-      <div className="card">
-        <h2>About</h2>
-        <p>{s.description || 'No description.'}</p>
-        <p><strong>Eligibility:</strong> {s.eligibility_criteria}</p>
-        <p><strong>Application period:</strong> {fmt(s.application_start_date)} to {fmt(s.application_end_date)}</p>
-        {s.is_open && <Link className="btn" to={`/apply?scholarship=${s.scholarship_id}`}>Apply for this scholarship</Link>}
+      <div className="detail-head">
+        <div className="head-row">
+          <span className="head-tile">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="5" /><path d="M8.5 13 7 22l5-3 5 3-1.5-9" />
+            </svg>
+          </span>
+          <div>
+            <h1>{s.scholarship_name}</h1>
+            <p className="head-sub">
+              Application period: {fmt(s.application_start_date)} to {fmt(s.application_end_date)}
+            </p>
+          </div>
+        </div>
+        <div className="detail-meta">
+          <span>Status: <span className={`badge ${label}`}>{label}</span></span>
+          {s.is_open && (
+            <Link className="btn btn-sm" to={`/apply?scholarship=${s.scholarship_id}`}>
+              Apply for this scholarship
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="card">
-        <h2>Required documents</h2>
+        <div className="card-title"><h2>About</h2></div>
+        <p>{s.description || 'No description.'}</p>
+        <p><strong>Eligibility:</strong> {s.eligibility_criteria}</p>
+      </div>
+
+      <div className="card">
+        <div className="card-title"><h2>Required documents</h2></div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Document</th><th>Description</th><th>Type</th></tr></thead>

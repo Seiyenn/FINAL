@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listScholarships, listTerms, createApplication, updateApplication } from '../api';
+import { getMe, listScholarships, listTerms, createApplication, updateApplication } from '../api';
 
 // One form for adding (no `application`) and editing (pre-filled from `application`)
 export default function ApplicationForm({ application, initialScholarship = '' }) {
@@ -13,6 +13,9 @@ export default function ApplicationForm({ application, initialScholarship = '' }
   const [form, setForm] = useState({
     scholarship_id: application ? String(application.scholarship_id) : initialScholarship,
     term_id: application ? String(application.term_id) : '',
+    contact_number: application?.contact_number || '',
+    gwa: application ? String(application.gwa) : '',
+    financial_need: application?.financial_need || '',
     notes: application?.notes || '',
   });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -23,14 +26,18 @@ export default function ApplicationForm({ application, initialScholarship = '' }
 
   // fill the two dropdowns
   useEffect(() => {
-    Promise.all([listScholarships(), listTerms()])
-      .then(([sch, trm]) => {
+    Promise.all([listScholarships(), listTerms(), getMe()])
+      .then(([sch, trm, me]) => {
         setScholarships(sch);
         setTerms(trm);
-        // a new application starts on the current term
+        // a new application starts on the current term and the contact number from the profile
         if (!editing) {
           const current = trm.find((t) => t.is_current) || trm.find((t) => !t.is_past);
-          if (current) setForm((f) => ({ ...f, term_id: String(current.term_id) }));
+          setForm((f) => ({
+            ...f,
+            term_id: current ? String(current.term_id) : f.term_id,
+            contact_number: me.contact_number || f.contact_number,
+          }));
         }
       })
       .catch(() => setLoadError('Could not load the lists. Please refresh the page.'));
@@ -41,6 +48,16 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     const f = {};
     if (!form.scholarship_id) f.scholarship_id = 'Please select a scholarship';
     if (!form.term_id) f.term_id = 'Please select an academic term';
+    if (!form.contact_number.trim()) f.contact_number = 'Contact number is required';
+    else if (!/^[0-9+\-\s()]{7,20}$/.test(form.contact_number.trim())) {
+      f.contact_number = 'Enter a valid contact number (7 to 20 digits)';
+    }
+    const gwa = form.gwa.trim();
+    if (!gwa) f.gwa = 'GWA is required';
+    else if (!/^\d(\.\d{1,2})?$/.test(gwa) || Number(gwa) < 1 || Number(gwa) > 5) {
+      f.gwa = 'GWA must be a number from 1.00 to 5.00';
+    }
+    if (!form.financial_need) f.financial_need = 'Please choose a financial need level';
     if (form.notes.length > 1000) f.notes = 'Notes must be 1000 characters or less';
     return f;
   }
@@ -59,6 +76,9 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     const body = {
       scholarship_id: Number(form.scholarship_id),
       term_id: Number(form.term_id),
+      contact_number: form.contact_number.trim(),
+      gwa: form.gwa.trim(),
+      financial_need: form.financial_need,
       notes: form.notes,
     };
     try {
@@ -107,6 +127,39 @@ export default function ApplicationForm({ application, initialScholarship = '' }
         ))}
       </select>
       {fe('term_id')}
+
+      <label htmlFor="contact_number">Contact Number</label>
+      <input
+        id="contact_number"
+        type="tel"
+        placeholder="09171234567"
+        value={form.contact_number}
+        maxLength={20}
+        onChange={set('contact_number')}
+        {...aria('contact_number')}
+      />
+      {fe('contact_number')}
+
+      <label htmlFor="gwa">GWA (1.00 is highest, 5.00 is lowest)</label>
+      <input
+        id="gwa"
+        inputMode="decimal"
+        placeholder="1.75"
+        value={form.gwa}
+        maxLength={4}
+        onChange={set('gwa')}
+        {...aria('gwa')}
+      />
+      {fe('gwa')}
+
+      <label htmlFor="financial_need">Financial Need</label>
+      <select id="financial_need" value={form.financial_need} onChange={set('financial_need')} {...aria('financial_need')}>
+        <option value="">Select a level</option>
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+      {fe('financial_need')}
 
       <label htmlFor="notes">Additional Notes</label>
       <textarea

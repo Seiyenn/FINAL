@@ -10,14 +10,54 @@ import ApplicationDetail from './pages/ApplicationDetail';
 import Apply from './pages/Apply';
 import EditApplication from './pages/EditApplication';
 
+const TITLES = [
+  [/^\/$/, 'Dashboard'],
+  [/^\/scholarships\/\d+/, 'Scholarship details'],
+  [/^\/scholarships/, 'Scholarships'],
+  [/^\/terms/, 'Academic terms'],
+  [/^\/applications\/\d+\/edit/, 'Edit application'],
+  [/^\/applications\/\d+/, 'Application details'],
+  [/^\/applications/, 'My applications'],
+  [/^\/apply/, 'New application'],
+];
+
+function Icon({ children }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
+}
+const icons = {
+  home: (
+    <Icon>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </Icon>
+  ),
+  award: (
+    <Icon><circle cx="12" cy="8" r="5" /><path d="M8.5 13 7 22l5-3 5 3-1.5-9" /></Icon>
+  ),
+  file: (
+    <Icon>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </Icon>
+  ),
+  calendar: (
+    <Icon><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></Icon>
+  ),
+  plus: (
+    <Icon><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></Icon>
+  ),
+};
+
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false); // phone drawer, closed when the app opens
   const [student, setStudent] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
 
-  // pages one level below a section get a back arrow
   const path = location.pathname;
+  const pageTitle = (TITLES.find(([re]) => re.test(path)) || [])[1] || '';
+
+  // pages one level below a section get a back arrow
   let backTo = null;
   if (path.startsWith('/scholarships/')) backTo = '/scholarships';
   else if (path === '/apply' || path.startsWith('/applications/')) backTo = '/applications';
@@ -49,12 +89,21 @@ export default function App() {
         </div>
 
         <nav className="side-nav" aria-label="Main">
-          <NavLink to="/" end>Dashboard</NavLink>
-          <NavLink to="/scholarships">Scholarships</NavLink>
-          <NavLink to="/terms">Terms</NavLink>
-          <NavLink to="/applications">My Applications</NavLink>
-          <NavLink to="/apply">Apply</NavLink>
+          <NavLink to="/" end>{icons.home}Dashboard</NavLink>
+          <NavLink to="/scholarships">{icons.award}Scholarships</NavLink>
+          <NavLink to="/terms">{icons.calendar}Terms</NavLink>
+          <NavLink to="/applications">{icons.file}My Applications</NavLink>
+          <NavLink to="/apply">{icons.plus}Apply</NavLink>
         </nav>
+
+        {student && (
+          <div className="side-bottom">
+            <div className="side-user">
+              <strong>{student.student_name}</strong>
+              <span>Student</span>
+            </div>
+          </div>
+        )}
       </aside>
 
       <div className="main">
@@ -74,8 +123,11 @@ export default function App() {
               &larr;
             </button>
           )}
+          <div className="heading">
+            <span className="page-eyebrow">Student portal</span>
+            <span className="page-title">{pageTitle}</span>
+          </div>
           <span className="spacer" />
-          {student && <span className="user-chip">{student.student_name}</span>}
         </header>
 
         <main className="content">
