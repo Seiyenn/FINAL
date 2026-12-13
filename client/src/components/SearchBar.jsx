@@ -5,7 +5,7 @@ export default function SearchBar({ search, onSearch, status, onStatus }) {
       <input
         type="search"
         aria-label="Search applications"
-        placeholder="Search scholarship, term or notes..."
+        placeholder="Search applications..."
         value={search}
         onChange={(e) => onSearch(e.target.value)}
       />

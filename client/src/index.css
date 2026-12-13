@@ -477,3 +477,16 @@ a.stat:hover { box-shadow: 0 6px 18px rgba(0, 0, 53, .12); }
 
 /* Staff status control on the application detail page */
 .status-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+
+/* Phones: the applications table becomes one card per application */
+@media (max-width: 640px) {
+  .table-wrap table, .card .table-wrap table { min-width: 0; }
+  .table-wrap thead { display: none; }
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap tr { border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; margin-bottom: 12px; background: #fff; }
+  .table-wrap td { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; }
+  .table-wrap td:last-child { border-bottom: none; }
+  .table-wrap td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; flex-shrink: 0; }
+  .table-wrap td[colspan] { display: block; text-align: center; }
+  .table-wrap .cell-actions { justify-content: flex-end; }
+}
