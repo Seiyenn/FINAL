@@ -9,13 +9,11 @@ Stack: React (Vite) on Vercel, Express on Vercel, PostgreSQL on Supabase (no sup
 - `client/` React app (`src/api.js` holds every fetch call)
 - `server/` Express REST API (`index.js` exports `app`)
 - `database/db_project.sql` original MySQL export from the Database project
-- `database/supabase_schema.sql` PostgreSQL schema
-- `database/supabase_seed.sql`, `database/supabase_seed_student_apps.sql` sample data (30 applications)
-- `database/migration_application_fields.sql`, `database/migration_role_switch.sql` only for a database made from an older schema (run in this order)
+- `database/supabase_schema.sql` PostgreSQL schema plus sample data (4 tables, 30 applications), one file
 
 ## Run locally
 
-1. In Supabase SQL Editor run `supabase_schema.sql`, then `supabase_seed.sql`, then `supabase_seed_student_apps.sql`.
+1. In Supabase SQL Editor run `database/supabase_schema.sql` (tables and sample data in one file).
 2. `server/`: copy `.env.example` to `.env`, fill in `DATABASE_URL`, then `npm install` and `npm run dev`.
 3. `client/`: copy `.env.example` to `.env`, set `VITE_API_URL=http://localhost:3000`, then `npm install` and `npm run dev`.
 
