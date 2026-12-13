@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listScholarships } from '../api';
 
+// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
+// Scholarship cards with a search box; Apply Now is disabled when applications are closed
 export default function Scholarships() {
   const navigate = useNavigate();
   const [items, setItems] = useState(null);
@@ -14,7 +16,15 @@ export default function Scholarships() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    listScholarships().then(setItems).catch((e) => setError(e.message));
+    // load the data from the API and show an error message if it fails
+    async function load() {
+      try {
+        setItems(await listScholarships());
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, []);
 
   if (error) return <p className="error" role="alert">{error}</p>;

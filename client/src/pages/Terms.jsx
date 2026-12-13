@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react';
 import { listTerms } from '../api';
 
+// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
+// Academic terms with their dates, Current / Ended / Upcoming status and the student's application count for each
 export default function Terms() {
   const [terms, setTerms] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listTerms().then(setTerms).catch((e) => setError(e.message));
+    // load the data from the API and show an error message if it fails
+    async function load() {
+      try {
+        setTerms(await listTerms());
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, []);
 
   if (error) return <p className="error" role="alert">{error}</p>;

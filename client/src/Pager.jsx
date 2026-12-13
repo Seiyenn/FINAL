@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+// Hook that slices a list into pages: returns the rows to show now plus the paging state
 export function usePaging(items, perPage = 10, resetKey = '') {
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(items.length / perPage));
@@ -26,6 +27,7 @@ export function usePaging(items, perPage = 10, resetKey = '') {
   };
 }
 
+// Previous / Next buttons and the "Showing x-y of n" text; hidden when everything fits on one page
 export default function Pager({ paging }) {
   const { page, pages, setPage, total, start, perPage } = paging;
   if (total <= perPage) return null;

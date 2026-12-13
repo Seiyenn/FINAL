@@ -1,6 +1,7 @@
 import pool from './db.js';
 
 // ---------- Errors: always { error: "...", errors: ["..."] } ----------
+// An error with an HTTP status; handle() turns it into a JSON reply
 export class HttpError extends Error {
   constructor(status, message, errors, fields) {
     super(message);
@@ -11,11 +12,13 @@ export class HttpError extends Error {
 }
 
 // fields = { student_id: 'Please select a student', ... }
+// Builds a 400 error from the invalid fields
 export function invalid(fields) {
   const msgs = Object.values(fields);
   return new HttpError(400, msgs.join('. '), msgs, fields);
 }
 
+// Sends the standard JSON error reply
 export function fail(res, status, message, errors, fields) {
   const body = { error: message, errors: errors || [message] };
   if (fields) body.fields = fields;
@@ -23,6 +26,7 @@ export function fail(res, status, message, errors, fields) {
 }
 
 // Users get a short message; the details go to the server console only
+// Turns any error into a reply: known errors keep their status, database conflicts become 409, the rest 500
 export function handle(res, err) {
   if (err instanceof HttpError) return fail(res, err.status, err.message, err.errors, err.fields);
   if (err && err.code === '23505') return fail(res, 409, 'That record already exists');
@@ -31,6 +35,7 @@ export function handle(res, err) {
   return fail(res, 500, 'Something went wrong. Please try again.');
 }
 
+// Wraps an async route so a thrown error goes to handle() instead of crashing
 export const wrap = (fn) => async (req, res) => {
   try {
     await fn(req, res);
@@ -40,6 +45,7 @@ export const wrap = (fn) => async (req, res) => {
 };
 
 // Run several queries as one all-or-nothing transaction
+// (BEGIN, then COMMIT on success or ROLLBACK if anything throws)
 export async function withTx(fn) {
   const db = await pool.connect();
   try {
@@ -56,6 +62,7 @@ export async function withTx(fn) {
 }
 
 // ---------- Input helpers ----------
+// Trimmed text, or an empty string if the value is not text
 export const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
 // A positive whole number, or null
@@ -66,6 +73,7 @@ export function parseId(v) {
 }
 
 // Every :id in the router's URLs must be a positive whole number
+// (answers 400 "Invalid id" before the route runs)
 export function idParam(router) {
   router.param('id', (req, res, next, value) => {
     if (!parseId(value)) {
@@ -76,4 +84,5 @@ export function idParam(router) {
 }
 
 // The app runs as one signed-in student (no login screen)
+// Id of the student the app acts as (DEMO_STUDENT_ID, default 1)
 export const STUDENT_ID = parseId(process.env.DEMO_STUDENT_ID) || 1;

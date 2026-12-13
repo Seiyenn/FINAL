@@ -309,7 +309,7 @@ textarea:disabled { background: #f3f2ec; color: var(--muted); }
 }
 
 /* ---------- Dashboard and scholarship cards ---------- */
-.hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.hero { display: flex; justify-content: flex-end; align-items: flex-start; gap: 16px; }
 .hero h1 { font-size: 36px; }
 .hero .btn { white-space: nowrap; }
 

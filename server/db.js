@@ -6,6 +6,7 @@ pg.types.setTypeParser(1082, (v) => v);
 // COUNT(*) comes back as a number instead of text
 pg.types.setTypeParser(20, (v) => parseInt(v, 10));
 
+// One shared connection pool to Supabase (PostgreSQL), reused by every request
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DB_SSL === 'off' ? false : { rejectUnauthorized: false },

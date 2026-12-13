@@ -1,5 +1,6 @@
 import ApplicationRow from './ApplicationRow';
 
+// Sortable columns: [data key, header label]
 const COLUMNS = [
   ['application_id', 'ID'],
   ['scholarship_name', 'Scholarship'],
@@ -7,8 +8,6 @@ const COLUMNS = [
   ['submission_date', 'Submitted'],
   ['current_status', 'Status'],
 ];
-
-// progress is not sortable, so it has no key in COLUMNS
 
 // Table with sortable headers and the loading / empty / error rows
 export default function ApplicationTable({ rows, sort, onSort, onDelete, loading, filtered }) {

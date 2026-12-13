@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getApplication, deleteApplication } from '../api';
 
+// Format a date and time, like "12/12/2026, 2:43:38 PM"
 const fmt = (d) => new Date(d).toLocaleString('en-PH');
+// Format a date only, like "December 12, 2026"
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
 
+// One application: progress timeline, status history, details and the required documents
 export default function ApplicationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -13,9 +16,18 @@ export default function ApplicationDetail() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getApplication(id).then(setApp).catch((e) => setError(e.message));
+    // load the data from the API and show an error message if it fails
+    async function load() {
+      try {
+        setApp(await getApplication(id));
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, [id]);
 
+  // ask for confirmation, delete (DELETE) the application, then go back to the list
   async function remove() {
     if (!window.confirm(`Delete application #${app.application_id}? This cannot be undone.`)) return;
     try {

@@ -6,9 +6,11 @@ import SearchBar from '../components/SearchBar';
 import ApplicationTable from '../components/ApplicationTable';
 
 // value used to sort each column
+// Value used to sort each column
 const sortValue = (a, key) =>
   key === 'term' ? `${a.academic_year} ${a.semester}` : a[key];
 
+// List of the student's applications with search, status filter, sorting and paging
 export default function Applications() {
   const location = useLocation();
   const [params] = useSearchParams(); // /applications?status=Pending comes from the dashboard
@@ -32,13 +34,22 @@ export default function Applications() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    listApplications({ q: query, status })
-      .then((data) => !cancelled && setItems(data))
-      .catch((err) => !cancelled && setError(err.message))
-      .finally(() => !cancelled && setLoading(false));
+    // fetch the rows for the current search and status filter
+    async function load() {
+      try {
+        const data = await listApplications({ q: query, status });
+        if (!cancelled) setItems(data);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
     return () => { cancelled = true; };
   }, [query, status]);
 
+  // sort the loaded rows by the chosen column
   const sorted = useMemo(() => {
     const dir = sort.dir === 'asc' ? 1 : -1;
     return [...items].sort((x, y) => {
@@ -50,9 +61,11 @@ export default function Applications() {
 
   const paging = usePaging(sorted, 10, query + status + sort.key + sort.dir);
 
+  // click on a header: sort by it, or flip the direction if it is already the sorted column
   const onSort = (key) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
+  // confirm, delete (DELETE) the application, then take it off the list
   async function remove(a) {
     if (!window.confirm(`Delete application #${a.application_id} (${a.scholarship_name})? This cannot be undone.`)) return;
     setNotice('');

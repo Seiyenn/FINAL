@@ -2,18 +2,28 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getScholarship } from '../api';
 
+// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
+// One scholarship: description, eligibility, application period and the required documents
 export default function ScholarshipDetail() {
   const { id } = useParams();
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getScholarship(id).then(setS).catch((e) => setError(e.message));
+    // load the data from the API and show an error message if it fails
+    async function load() {
+      try {
+        setS(await getScholarship(id));
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, [id]);
 
   if (error) return <p className="error" role="alert">{error}</p>;

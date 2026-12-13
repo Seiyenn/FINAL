@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { getApplication } from '../api';
 import ApplicationForm from '../components/ApplicationForm';
 
+// Page for changing an application; only Pending ones can be edited
 export default function EditApplication() {
   const { id } = useParams();
   const [app, setApp] = useState(null);
@@ -10,7 +11,15 @@ export default function EditApplication() {
 
   // load the saved values so the form opens pre-filled
   useEffect(() => {
-    getApplication(id).then(setApp).catch((e) => setError(e.message));
+    // load the data from the API and show an error message if it fails
+    async function load() {
+      try {
+        setApp(await getApplication(id));
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, [id]);
 
   if (error) return <p className="error" role="alert">{error}</p>;

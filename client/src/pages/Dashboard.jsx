@@ -1,56 +1,53 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMe, listApplications, listScholarships } from '../api';
+import { listApplications, listScholarships } from '../api';
 import { STEPS, progressOf } from '../progress';
 
 const DAY = 86400000;
+// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+// Turn a date from the server into a local date at midnight (avoids time zone shifts)
 const dateOnly = (d) => new Date(`${String(d).slice(0, 10)}T00:00:00`);
 
+// Wrapper that draws the icon shapes inside a 24x24 SVG
 function Ico({ children }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
+// Whole days left until a scholarship's last application day (the last day itself counts)
 const daysLeft = (s) => Math.ceil((dateOnly(s.application_end_date).getTime() + DAY - Date.now()) / DAY);
 
+// Student home page: status counts, latest application, recent applications and upcoming deadlines
 export default function Dashboard() {
-  const [me, setMe] = useState(null);
   const [apps, setApps] = useState(null);
   const [scholarships, setScholarships] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([getMe(), listApplications(), listScholarships()])
-      .then(([m, a, s]) => {
-        setMe(m);
+// load the three lists together and show an error message if any fails
+    async function load() {
+      try {
+        const [a, s] = await Promise.all([listApplications(), listScholarships()]);
         setApps(a);
         setScholarships(s);
-      })
-      .catch((e) => setError(e.message));
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    load();
   }, []);
 
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!apps) return <p>Loading...</p>;
 
+  // how many applications have this status
   const count = (status) => apps.filter((a) => a.current_status === status).length;
   const open = scholarships
     .filter((s) => s.is_open)
     .sort((a, b) => dateOnly(a.application_end_date) - dateOnly(b.application_end_date));
   const latest = apps[0];
   const inReview = count('Under Review');
-
-  const sub =
-    apps.length === 0
-      ? 'You have not applied yet. Explore the open scholarships to get started.'
-      : inReview > 0
-        ? `You have ${inReview} application${inReview === 1 ? '' : 's'} under review.`
-        : 'Here is where your applications stand.';
 
   const cards = [
     {
@@ -74,10 +71,6 @@ export default function Dashboard() {
   return (
     <div>
       <div className="hero">
-        <div>
-          <h1>{greeting()}, {me.first_name}.</h1>
-          <p className="page-sub">{sub}</p>
-        </div>
         <Link className="btn" to="/scholarships">Explore scholarships</Link>
       </div>
 

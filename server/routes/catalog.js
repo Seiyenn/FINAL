@@ -7,6 +7,7 @@ import { HttpError, wrap, idParam, STUDENT_ID } from '../util.js';
 const router = Router();
 idParam(router);
 
+// GET /api/me: the signed-in student's profile (name, student number, course, year level)
 router.get('/me', wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT student_id, student_number, first_name, last_name,
@@ -18,6 +19,7 @@ router.get('/me', wrap(async (req, res) => {
   res.json(rows[0]);
 }));
 
+// GET /api/scholarships: all scholarships, each with is_open (today is inside its application period)
 router.get('/scholarships', wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT scholarship_id, scholarship_name, description, eligibility_criteria,
@@ -28,6 +30,7 @@ router.get('/scholarships', wrap(async (req, res) => {
   res.json(rows);
 }));
 
+// GET /api/scholarships/:id: one scholarship plus the documents it requires
 router.get('/scholarships/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const sch = await pool.query(
@@ -49,6 +52,7 @@ router.get('/scholarships/:id', wrap(async (req, res) => {
   res.json({ ...sch.rows[0], requirements: reqs.rows });
 }));
 
+// GET /api/terms: all academic terms, newest first, with is_current / is_past and how many applications the student has in each
 router.get('/terms', wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT t.term_id, t.academic_year, t.semester, t.start_date, t.end_date,

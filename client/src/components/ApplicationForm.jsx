@@ -22,15 +22,17 @@ export default function ApplicationForm({ application, initialScholarship = '' }
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // returns a change handler that updates one form field
   const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
 
   // fill the two dropdowns
   useEffect(() => {
-    Promise.all([listScholarships(), listTerms(), getMe()])
-      .then(([sch, trm, me]) => {
+    // load the lists and the student profile, then set the defaults for a new application
+    async function load() {
+      try {
+        const [sch, trm, me] = await Promise.all([listScholarships(), listTerms(), getMe()]);
         setScholarships(sch);
         setTerms(trm);
-        // a new application starts on the current term and the contact number from the profile
         if (!editing) {
           const current = trm.find((t) => t.is_current) || trm.find((t) => !t.is_past);
           setForm((f) => ({
@@ -39,11 +41,15 @@ export default function ApplicationForm({ application, initialScholarship = '' }
             contact_number: me.contact_number || f.contact_number,
           }));
         }
-      })
-      .catch(() => setLoadError('Could not load the lists. Please refresh the page.'));
+      } catch {
+        setLoadError('Could not load the lists. Please refresh the page.');
+      }
+    }
+    load();
   }, [editing]);
 
   // checks in the browser before anything is sent
+  // (returns an object of messages, one per invalid field)
   function validate() {
     const f = {};
     if (!form.scholarship_id) f.scholarship_id = 'Please select a scholarship';
@@ -62,6 +68,7 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     return f;
   }
 
+  // validate, then create (POST) or update (PUT) the application and go back to the list
   async function submit(e) {
     e.preventDefault();
     setMessage('');
@@ -95,8 +102,10 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     }
   }
 
+  // error text under a field, if that field has an error
   const fe = (name) =>
     fieldErrors[name] ? <p className="error field-error" id={`${name}-err`}>{fieldErrors[name]}</p> : null;
+  // accessibility attributes that link a field to its error message
   const aria = (name) => ({
     'aria-invalid': !!fieldErrors[name],
     'aria-describedby': fieldErrors[name] ? `${name}-err` : undefined,

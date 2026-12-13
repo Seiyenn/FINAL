@@ -6,13 +6,17 @@ import { HttpError, invalid, wrap, withTx, str, parseId, idParam, STUDENT_ID } f
 const router = Router();
 idParam(router);
 
+// Allowed values for the status filter
 const STATUSES = ['Pending', 'Under Review', 'Approved', 'Rejected'];
+// Allowed values for the financial need field
+const NEEDS = ['Low', 'Medium', 'High'];
 
 // One application with the names (not just IDs) of its scholarship and term
 async function getApplication(db, id) {
   const { rows } = await db.query(
     `SELECT a.application_id, a.student_id, a.scholarship_id, a.term_id,
             a.submission_date, a.current_status, a.notes,
+            a.contact_number, a.gwa, a.financial_need,
             s.student_number,
             s.first_name || ' ' || s.last_name AS student_name,
             sch.scholarship_name, t.academic_year, t.semester
@@ -31,11 +35,23 @@ function readApplication(body) {
   const a = {
     scholarship_id: parseId(body.scholarship_id),
     term_id: parseId(body.term_id),
+    contact_number: str(body.contact_number),
+    gwa: str(body.gwa),
+    financial_need: str(body.financial_need),
     notes: str(body.notes) || null,
   };
   const f = {};
   if (!a.scholarship_id) f.scholarship_id = 'Please select a scholarship';
   if (!a.term_id) f.term_id = 'Please select an academic term';
+  if (!a.contact_number) f.contact_number = 'Contact number is required';
+  else if (!/^[0-9+\-\s()]{7,20}$/.test(a.contact_number)) {
+    f.contact_number = 'Enter a valid contact number (7 to 20 digits)';
+  }
+  if (!a.gwa) f.gwa = 'GWA is required';
+  else if (!/^\d(\.\d{1,2})?$/.test(a.gwa) || Number(a.gwa) < 1 || Number(a.gwa) > 5) {
+    f.gwa = 'GWA must be a number from 1.00 to 5.00';
+  }
+  if (!NEEDS.includes(a.financial_need)) f.financial_need = 'Please choose a financial need level';
   if (a.notes && a.notes.length > 1000) f.notes = 'Notes must be 1000 characters or less';
   if (Object.keys(f).length) throw invalid(f);
   return a;
@@ -90,6 +106,7 @@ async function addHistory(db, id, status, remarks) {
 
 // ---------- List with search and filter ----------
 // ?q=text (scholarship, year, term)  ?status=Pending
+// GET /api/applications: the student's applications, newest first
 router.get('/applications', wrap(async (req, res) => {
   const status = str(req.query.status) || null;
   if (status && !STATUSES.includes(status)) throw invalid({ status: 'Unknown status' });
@@ -115,6 +132,7 @@ router.get('/applications', wrap(async (req, res) => {
 }));
 
 // ---------- View one ----------
+// GET /api/applications/:id: one application with its status history and required documents (404 if it is not the student's)
 router.get('/applications/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const app = await getApplication(pool, id);
@@ -138,16 +156,18 @@ router.get('/applications/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Add ----------
+// POST /api/applications: check the form and the rules, then save the application as Pending with its first history entry (all in one transaction)
 router.post('/applications', wrap(async (req, res) => {
   const a = readApplication(req.body);
   const created = await withTx(async (db) => {
     await checkRules(db, a, null);
     const ins = await db.query(
       `INSERT INTO applications
-       (student_id, scholarship_id, term_id, submission_date, current_status, notes)
-       VALUES ($1, $2, $3, NOW(), 'Pending', $4)
+       (student_id, scholarship_id, term_id, submission_date, current_status,
+        notes, contact_number, gwa, financial_need)
+       VALUES ($1, $2, $3, NOW(), 'Pending', $4, $5, $6, $7)
        RETURNING application_id`,
-      [STUDENT_ID, a.scholarship_id, a.term_id, a.notes]
+      [STUDENT_ID, a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need]
     );
     const id = ins.rows[0].application_id;
     await addHistory(db, id, 'Pending', 'Application submitted');
@@ -157,6 +177,7 @@ router.post('/applications', wrap(async (req, res) => {
 }));
 
 // ---------- Edit (only while Pending) ----------
+// PUT /api/applications/:id: change the fields of a Pending application
 router.put('/applications/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const a = readApplication(req.body);
@@ -173,9 +194,11 @@ router.put('/applications/:id', wrap(async (req, res) => {
     }
     await checkRules(db, a, found.rows[0]);
     await db.query(
-      `UPDATE applications SET scholarship_id = $1, term_id = $2, notes = $3
-       WHERE application_id = $4`,
-      [a.scholarship_id, a.term_id, a.notes, id]
+      `UPDATE applications
+       SET scholarship_id = $1, term_id = $2, notes = $3,
+           contact_number = $4, gwa = $5, financial_need = $6
+       WHERE application_id = $7`,
+      [a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need, id]
     );
     return getApplication(db, id);
   });
@@ -183,6 +206,7 @@ router.put('/applications/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Delete / withdraw (only while Pending) ----------
+// DELETE /api/applications/:id: remove a Pending application (204, no body)
 router.delete('/applications/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const found = await pool.query(

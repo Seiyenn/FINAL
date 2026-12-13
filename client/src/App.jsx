@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { getMe } from './api';
 import Dashboard from './pages/Dashboard';
 import Scholarships from './pages/Scholarships';
 import ScholarshipDetail from './pages/ScholarshipDetail';
@@ -21,9 +20,11 @@ const TITLES = [
   [/^\/apply/, 'New application'],
 ];
 
+// Wrapper that draws the icon shapes inside a 24x24 SVG
 function Icon({ children }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 }
+// Sidebar icons
 const icons = {
   home: (
     <Icon>
@@ -48,9 +49,9 @@ const icons = {
   ),
 };
 
+// Page shell: sidebar, top bar and the routes. Everything else renders inside <main>.
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false); // phone drawer, closed when the app opens
-  const [student, setStudent] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -62,13 +63,10 @@ export default function App() {
   if (path.startsWith('/scholarships/')) backTo = '/scholarships';
   else if (path === '/apply' || path.startsWith('/applications/')) backTo = '/applications';
 
-  useEffect(() => {
-    getMe().then(setStudent).catch(() => {});
-  }, []);
-
   // close the phone menu after choosing a page, and when Escape is pressed
   useEffect(() => setMenuOpen(false), [path]);
   useEffect(() => {
+    // closes the menu when Escape is pressed
     const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -95,15 +93,6 @@ export default function App() {
           <NavLink to="/applications">{icons.file}My Applications</NavLink>
           <NavLink to="/apply">{icons.plus}Apply</NavLink>
         </nav>
-
-        {student && (
-          <div className="side-bottom">
-            <div className="side-user">
-              <strong>{student.student_name}</strong>
-              <span>Student</span>
-            </div>
-          </div>
-        )}
       </aside>
 
       <div className="main">

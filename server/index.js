@@ -12,6 +12,7 @@ const origins = (process.env.CLIENT_URL || '').split(',').map((s) => s.trim()).f
 app.use(cors(origins.length ? { origin: origins } : undefined));
 app.use(express.json());
 
+// Health check: used to confirm the API is running
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 app.use('/api', catalog);
