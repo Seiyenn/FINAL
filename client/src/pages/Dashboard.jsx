@@ -70,10 +70,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="hero">
-        <Link className="btn" to="/scholarships">Explore scholarships</Link>
-      </div>
-
       <div className="stats">
         {cards.map((c) => (
           <Link
