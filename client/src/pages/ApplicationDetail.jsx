@@ -103,7 +103,7 @@ export default function ApplicationDetail() {
           <div>
             <h1>Application #{app.application_id}</h1>
             <p className="head-sub">
-              {app.student_name} ({app.student_number}) &middot; Applied for{' '}
+              Student &middot; Applied for{' '}
               <strong>{app.scholarship_name}</strong> &middot; {app.academic_year} {app.semester}
             </p>
           </div>
