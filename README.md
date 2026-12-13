@@ -50,7 +50,7 @@ The client sends an `X-Role: student` or `X-Role: staff` header. For staff the l
 
 Errors use the shape `{ "error": "...", "errors": ["..."] }`; validation errors also include `fields`.
 
-Editable columns: `scholarship_id` (required, foreign key), `term_id` (required, foreign key), `contact_number`, `gwa`, `financial_need` (Low, Medium, High), `notes`.
+Editable columns: `scholarship_id` (required, foreign key), `term_id` (required, foreign key), `gwa`, `financial_need` (Low, Medium, High), `notes`.
 
 ## Security checklist
 
@@ -65,7 +65,7 @@ Editable columns: `scholarship_id` (required, foreign key), `term_id` (required,
 ## Changes from the Database project
 
 - Moved from MySQL to PostgreSQL: `AUTO_INCREMENT` became `SERIAL`, `ENUM` became `VARCHAR` with `CHECK`, `DATETIME` became `TIMESTAMPTZ`.
-- Three new columns on `applications` so the major table has more editable fields: `contact_number`, `gwa`, `financial_need`.
+- Two new columns on `applications` so the major table has more editable fields: `gwa`, `financial_need`.
 - Tables left out: `osas_staff`, `application_status_history`, `scholarship_requirement`, `requirement_type` and `submitted_document`. Only 4 tables remain: `applications` (full CRUD), and `students`, `scholarships`, `academic_term` (read-only lookups). `db_project.sql` still has all 9.
 - Columns left out of `applications` and `students`: `assigned_staff_id`, `student_seen_no`, `password_hash`.
 - Login and roles removed. A Student / Staff button replaces them; staff can only change the status of an application.

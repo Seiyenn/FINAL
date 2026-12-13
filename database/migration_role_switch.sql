@@ -11,5 +11,6 @@ DROP TABLE IF EXISTS submitted_document, application_status_history,
 ALTER TABLE applications DROP COLUMN IF EXISTS assigned_staff_id;
 ALTER TABLE applications DROP COLUMN IF EXISTS student_seen_no;
 ALTER TABLE students     DROP COLUMN IF EXISTS password_hash;
+ALTER TABLE applications DROP COLUMN IF EXISTS contact_number;
 
 DROP TABLE IF EXISTS osas_staff CASCADE;

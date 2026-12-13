@@ -24,7 +24,7 @@ async function getApplication(db, id, scope) {
   const { rows } = await db.query(
     `SELECT a.application_id, a.student_id, a.scholarship_id, a.term_id,
             a.submission_date, a.current_status, a.notes,
-            a.contact_number, a.gwa, a.financial_need,
+            a.gwa, a.financial_need,
             s.student_number, s.course, s.year_level,
             s.first_name || ' ' || s.last_name AS student_name,
             sch.scholarship_name, t.academic_year, t.semester
@@ -43,7 +43,6 @@ function readApplication(body) {
   const a = {
     scholarship_id: parseId(body.scholarship_id),
     term_id: parseId(body.term_id),
-    contact_number: str(body.contact_number),
     gwa: str(body.gwa),
     financial_need: str(body.financial_need),
     notes: str(body.notes) || null,
@@ -51,10 +50,6 @@ function readApplication(body) {
   const f = {};
   if (!a.scholarship_id) f.scholarship_id = 'Please select a scholarship';
   if (!a.term_id) f.term_id = 'Please select an academic term';
-  if (!a.contact_number) f.contact_number = 'Contact number is required';
-  else if (!/^[0-9+\-\s()]{7,20}$/.test(a.contact_number)) {
-    f.contact_number = 'Enter a valid contact number (7 to 20 digits)';
-  }
   if (!a.gwa) f.gwa = 'GWA is required';
   else if (!/^\d(\.\d{1,2})?$/.test(a.gwa) || Number(a.gwa) < 1 || Number(a.gwa) > 5) {
     f.gwa = 'GWA must be a number from 1.00 to 5.00';
@@ -146,10 +141,10 @@ router.post('/applications', wrap(async (req, res) => {
     const ins = await db.query(
       `INSERT INTO applications
        (student_id, scholarship_id, term_id, submission_date, current_status,
-        notes, contact_number, gwa, financial_need)
-       VALUES ($1, $2, $3, NOW(), 'Pending', $4, $5, $6, $7)
+        notes, gwa, financial_need)
+       VALUES ($1, $2, $3, NOW(), 'Pending', $4, $5, $6)
        RETURNING application_id`,
-      [STUDENT_ID, a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need]
+      [STUDENT_ID, a.scholarship_id, a.term_id, a.notes, a.gwa, a.financial_need]
     );
     return getApplication(db, ins.rows[0].application_id, STUDENT_ID);
   });
@@ -187,9 +182,9 @@ router.put('/applications/:id', wrap(async (req, res) => {
     await db.query(
       `UPDATE applications
        SET scholarship_id = $1, term_id = $2, notes = $3,
-           contact_number = $4, gwa = $5, financial_need = $6
-       WHERE application_id = $7`,
-      [a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need, id]
+           gwa = $4, financial_need = $5
+       WHERE application_id = $6`,
+      [a.scholarship_id, a.term_id, a.notes, a.gwa, a.financial_need, id]
     );
     return getApplication(db, id, STUDENT_ID);
   });

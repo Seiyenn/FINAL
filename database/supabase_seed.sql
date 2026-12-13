@@ -53,25 +53,25 @@ INSERT INTO students (student_id, student_number, first_name, middle_name, last_
   (10, '2026-0063', 'Gabriel',      'Luis',   'Aquino',    'gabriel.aquino@example.com',   '09171230063', 'BS Fisheries',              1, '2026-08-03');
 
 -- ---------- Applications (18 rows) ----------
-INSERT INTO applications (application_id, student_id, scholarship_id, term_id, submission_date, current_status, notes, contact_number, gwa, financial_need) VALUES
-  (1,  1,  1, 3, '2026-08-12 09:30:00+08', 'Approved',     NULL, '09171230101', 1.25, 'High'),
-  (2,  1,  3, 3, '2026-09-03 11:05:00+08', 'Under Review', 'Applying for the Dean''s List cash award.', '09171230101', 1.75, 'Low'),
-  (3,  2,  1, 3, '2026-11-24 15:10:00+08', 'Pending',      NULL, '09171230114', 1.60, 'High'),
-  (4,  2,  5, 3, '2026-10-05 08:50:00+08', 'Under Review', 'Thesis on mobile health applications.', '09171230114', 2.00, 'Low'),
-  (5,  3,  2, 3, '2026-08-20 10:20:00+08', 'Approved',     'Needs help with tuition and books.', '09171230207', 1.50, 'High'),
-  (6,  3,  1, 3, '2026-08-25 13:00:00+08', 'Rejected',     NULL, '09171230207', 2.75, 'Low'),
-  (7,  4,  2, 3, '2026-11-10 14:25:00+08', 'Pending',      'Family income decreased this year.', '09171230045', 2.10, 'High'),
-  (8,  5,  5, 3, '2026-11-28 16:40:00+08', 'Pending',      'Water quality research for my thesis.', '09171230312', 1.85, 'Medium'),
-  (9,  5,  1, 3, '2026-10-12 10:30:00+08', 'Under Review', NULL, '09171230312', 1.90, 'High'),
-  (10, 6,  2, 3, '2026-11-30 08:15:00+08', 'Pending',      NULL, '09171230021', 2.25, 'Medium'),
-  (11, 7,  3, 3, '2026-09-10 09:10:00+08', 'Approved',     NULL, '09171230188', 1.75, 'Low'),
-  (12, 7,  1, 3, '2026-10-20 13:45:00+08', 'Under Review', NULL, '09171230188', 1.75, 'Medium'),
-  (13, 8,  4, 3, '2026-08-18 10:00:00+08', 'Approved',     'Member of the university basketball team.', '09171230097', 1.40, 'Low'),
-  (14, 8,  2, 3, '2026-09-15 09:00:00+08', 'Rejected',     NULL, '09171230097', 3.00, 'Medium'),
-  (15, 9,  2, 3, '2026-11-26 10:50:00+08', 'Pending',      NULL, '09171230150', 1.60, 'Low'),
-  (16, 10, 4, 3, '2026-11-29 12:20:00+08', 'Pending',      'Member of the swimming varsity team.', '09171230063', 2.10, 'High'),
-  (17, 1,  6, 2, '2026-02-10 09:00:00+08', 'Approved',     NULL, '09171230101', 1.25, 'Low'),
-  (18, 3,  6, 2, '2026-03-02 11:00:00+08', 'Rejected',     NULL, '09171230207', 2.60, 'Low');
+INSERT INTO applications (application_id, student_id, scholarship_id, term_id, submission_date, current_status, notes, gwa, financial_need) VALUES
+  (1,  1,  1, 3, '2026-08-12 09:30:00+08', 'Approved',     NULL, 1.25, 'High'),
+  (2,  1,  3, 3, '2026-09-03 11:05:00+08', 'Under Review', 'Applying for the Dean''s List cash award.', 1.75, 'Low'),
+  (3,  2,  1, 3, '2026-11-24 15:10:00+08', 'Pending',      NULL, 1.60, 'High'),
+  (4,  2,  5, 3, '2026-10-05 08:50:00+08', 'Under Review', 'Thesis on mobile health applications.', 2.00, 'Low'),
+  (5,  3,  2, 3, '2026-08-20 10:20:00+08', 'Approved',     'Needs help with tuition and books.', 1.50, 'High'),
+  (6,  3,  1, 3, '2026-08-25 13:00:00+08', 'Rejected',     NULL, 2.75, 'Low'),
+  (7,  4,  2, 3, '2026-11-10 14:25:00+08', 'Pending',      'Family income decreased this year.', 2.10, 'High'),
+  (8,  5,  5, 3, '2026-11-28 16:40:00+08', 'Pending',      'Water quality research for my thesis.', 1.85, 'Medium'),
+  (9,  5,  1, 3, '2026-10-12 10:30:00+08', 'Under Review', NULL, 1.90, 'High'),
+  (10, 6,  2, 3, '2026-11-30 08:15:00+08', 'Pending',      NULL, 2.25, 'Medium'),
+  (11, 7,  3, 3, '2026-09-10 09:10:00+08', 'Approved',     NULL, 1.75, 'Low'),
+  (12, 7,  1, 3, '2026-10-20 13:45:00+08', 'Under Review', NULL, 1.75, 'Medium'),
+  (13, 8,  4, 3, '2026-08-18 10:00:00+08', 'Approved',     'Member of the university basketball team.', 1.40, 'Low'),
+  (14, 8,  2, 3, '2026-09-15 09:00:00+08', 'Rejected',     NULL, 3.00, 'Medium'),
+  (15, 9,  2, 3, '2026-11-26 10:50:00+08', 'Pending',      NULL, 1.60, 'Low'),
+  (16, 10, 4, 3, '2026-11-29 12:20:00+08', 'Pending',      'Member of the swimming varsity team.', 2.10, 'High'),
+  (17, 1,  6, 2, '2026-02-10 09:00:00+08', 'Approved',     NULL, 1.25, 'Low'),
+  (18, 3,  6, 2, '2026-03-02 11:00:00+08', 'Rejected',     NULL, 2.60, 'Low');
 
 -- ---------- Reset the ID counters (the rows above used fixed IDs) ----------
 SELECT setval(pg_get_serial_sequence('academic_term',    'term_id'),        (SELECT MAX(term_id)        FROM academic_term));

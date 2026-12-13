@@ -53,7 +53,6 @@ CREATE TABLE applications (
   current_status    VARCHAR(50) NOT NULL DEFAULT 'Pending'
     CHECK (current_status IN ('Pending', 'Under Review', 'Approved', 'Rejected')),
   notes             TEXT,
-  contact_number    VARCHAR(20) NOT NULL,
   gwa               NUMERIC(3,2) NOT NULL CHECK (gwa BETWEEN 1.00 AND 5.00),
   financial_need    VARCHAR(10) NOT NULL CHECK (financial_need IN ('Low', 'Medium', 'High')),
   UNIQUE (student_id, scholarship_id, term_id)

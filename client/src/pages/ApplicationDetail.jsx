@@ -148,7 +148,6 @@ export default function ApplicationDetail() {
       <div className="card">
         <div className="card-title"><h2>{staff ? 'Applicant details' : 'Your details'}</h2></div>
         {staff && <p><strong>Course:</strong> {app.course}, year {app.year_level}</p>}
-        <p><strong>Contact number:</strong> {app.contact_number}</p>
         <p><strong>GWA:</strong> {Number(app.gwa).toFixed(2)}</p>
         <p><strong>Financial need:</strong> {app.financial_need}</p>
         <p><strong>Notes:</strong> {app.notes || 'None'}</p>

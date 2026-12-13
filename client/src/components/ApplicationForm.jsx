@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getMe, listScholarships, listTerms, createApplication, updateApplication } from '../api';
+import { listScholarships, listTerms, createApplication, updateApplication } from '../api';
 
 // One form for adding (no `application`) and editing (pre-filled from `application`)
 export default function ApplicationForm({ application, initialScholarship = '' }) {
@@ -13,7 +13,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
   const [form, setForm] = useState({
     scholarship_id: application ? String(application.scholarship_id) : initialScholarship,
     term_id: application ? String(application.term_id) : '',
-    contact_number: application?.contact_number || '',
     gwa: application ? String(application.gwa) : '',
     financial_need: application?.financial_need || '',
     notes: application?.notes || '',
@@ -27,10 +26,10 @@ export default function ApplicationForm({ application, initialScholarship = '' }
 
   // fill the two dropdowns
   useEffect(() => {
-    // load the lists and the student profile, then set the defaults for a new application
+    // load the lists, then set the default term for a new application
     async function load() {
       try {
-        const [sch, trm, me] = await Promise.all([listScholarships(), listTerms(), getMe()]);
+        const [sch, trm] = await Promise.all([listScholarships(), listTerms()]);
         setScholarships(sch);
         setTerms(trm);
         if (!editing) {
@@ -38,7 +37,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
           setForm((f) => ({
             ...f,
             term_id: current ? String(current.term_id) : f.term_id,
-            contact_number: me.contact_number || f.contact_number,
           }));
         }
       } catch {
@@ -54,10 +52,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     const f = {};
     if (!form.scholarship_id) f.scholarship_id = 'Please select a scholarship';
     if (!form.term_id) f.term_id = 'Please select an academic term';
-    if (!form.contact_number.trim()) f.contact_number = 'Contact number is required';
-    else if (!/^[0-9+\-\s()]{7,20}$/.test(form.contact_number.trim())) {
-      f.contact_number = 'Enter a valid contact number (7 to 20 digits)';
-    }
     const gwa = form.gwa.trim();
     if (!gwa) f.gwa = 'GWA is required';
     else if (!/^\d(\.\d{1,2})?$/.test(gwa) || Number(gwa) < 1 || Number(gwa) > 5) {
@@ -83,7 +77,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     const body = {
       scholarship_id: Number(form.scholarship_id),
       term_id: Number(form.term_id),
-      contact_number: form.contact_number.trim(),
       gwa: form.gwa.trim(),
       financial_need: form.financial_need,
       notes: form.notes,
@@ -136,18 +129,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
         ))}
       </select>
       {fe('term_id')}
-
-      <label htmlFor="contact_number">Contact Number</label>
-      <input
-        id="contact_number"
-        type="tel"
-        placeholder="09171234567"
-        value={form.contact_number}
-        maxLength={20}
-        onChange={set('contact_number')}
-        {...aria('contact_number')}
-      />
-      {fe('contact_number')}
 
       <label htmlFor="gwa">GWA (1.00 is highest, 5.00 is lowest)</label>
       <input
