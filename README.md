@@ -1,6 +1,6 @@
 # ParSU-SMART (hosted version)
 
-Scholarship application tracker for students of Partido State University. The student can browse scholarships and terms, and create, view, edit and delete scholarship applications. The applications table is the major table with full CRUD.
+Scholarship application tracker for students of Partido State University. The student can browse scholarships and terms, and create, view, edit and delete scholarship applications. A Student / Staff button in the sidebar switches the screens: staff see every student's applications and change their status. The applications table is the major table with full CRUD.
 
 Stack: React (Vite) on Vercel, Express on Vercel, PostgreSQL on Supabase (no supabase-js, the server uses `pg`).
 
@@ -11,7 +11,7 @@ Stack: React (Vite) on Vercel, Express on Vercel, PostgreSQL on Supabase (no sup
 - `database/db_project.sql` original MySQL export from the Database project
 - `database/supabase_schema.sql` PostgreSQL schema
 - `database/supabase_seed.sql`, `database/supabase_seed_student_apps.sql` sample data (30 applications)
-- `database/migration_application_fields.sql` only for a database made from an older schema
+- `database/migration_application_fields.sql`, `database/migration_role_switch.sql` only for a database made from an older schema (run in this order)
 
 ## Run locally
 
@@ -46,6 +46,8 @@ Stack: React (Vite) on Vercel, Express on Vercel, PostgreSQL on Supabase (no sup
 | DELETE | `/api/applications/:id` | 204 (Pending only) |
 | GET | `/api/scholarships`, `/api/scholarships/:id`, `/api/terms`, `/api/me` | lookups |
 
+The client sends an `X-Role: student` or `X-Role: staff` header. For staff the list and detail routes cover all students, PUT takes `{ "status": "Approved" }` and changes only the status, and POST and DELETE answer 403. This is a demo switch only: there is no login, so it is not real access control.
+
 Errors use the shape `{ "error": "...", "errors": ["..."] }`; validation errors also include `fields`.
 
 Editable columns: `scholarship_id` (required, foreign key), `term_id` (required, foreign key), `contact_number`, `gwa`, `financial_need` (Low, Medium, High), `notes`.
@@ -64,5 +66,6 @@ Editable columns: `scholarship_id` (required, foreign key), `term_id` (required,
 
 - Moved from MySQL to PostgreSQL: `AUTO_INCREMENT` became `SERIAL`, `ENUM` became `VARCHAR` with `CHECK`, `DATETIME` became `TIMESTAMPTZ`.
 - Three new columns on `applications` so the major table has more editable fields: `contact_number`, `gwa`, `financial_need`.
-- Login and roles removed; the hosted version uses one demo student.
-- Only the student side is built; the admin and staff screens stay in the local version.
+- Tables left out: `osas_staff`, `application_status_history`, `scholarship_requirement`, `requirement_type` and `submitted_document`. Only 4 tables remain: `applications` (full CRUD), and `students`, `scholarships`, `academic_term` (read-only lookups). `db_project.sql` still has all 9.
+- Columns left out of `applications` and `students`: `assigned_staff_id`, `student_seen_no`, `password_hash`.
+- Login and roles removed. A Student / Staff button replaces them; staff can only change the status of an application.

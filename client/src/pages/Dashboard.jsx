@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useRole } from '../role';
 import { listApplications, listScholarships } from '../api';
 import { STEPS, progressOf } from '../progress';
 
@@ -20,6 +21,7 @@ const daysLeft = (s) => Math.ceil((dateOnly(s.application_end_date).getTime() + 
 
 // Student home page: status counts, latest application, recent applications and upcoming deadlines
 export default function Dashboard() {
+  const { role } = useRole();
   const [apps, setApps] = useState(null);
   const [scholarships, setScholarships] = useState([]);
   const [error, setError] = useState('');
@@ -85,6 +87,8 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {role !== 'staff' && (
+      <>
       {latest ? (
         <div className="feature">
           <div className="feature-main">
@@ -188,6 +192,8 @@ export default function Dashboard() {
           {open.length === 0 && <p className="empty">No scholarships are open right now.</p>}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

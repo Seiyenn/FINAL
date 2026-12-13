@@ -2,7 +2,7 @@ import { Router } from 'express';
 import pool from '../db.js';
 import { HttpError, wrap, idParam, STUDENT_ID } from '../util.js';
 
-// Read-only data: the student, scholarships (with requirements) and terms.
+// Read-only data: the student, scholarships and terms.
 // The scholarship and term lists also fill the dropdowns on the form.
 const router = Router();
 idParam(router);
@@ -30,7 +30,7 @@ router.get('/scholarships', wrap(async (req, res) => {
   res.json(rows);
 }));
 
-// GET /api/scholarships/:id: one scholarship plus the documents it requires
+// GET /api/scholarships/:id: one scholarship
 router.get('/scholarships/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const sch = await pool.query(
@@ -41,15 +41,7 @@ router.get('/scholarships/:id', wrap(async (req, res) => {
     [id]
   );
   if (sch.rows.length === 0) throw new HttpError(404, 'Scholarship not found');
-  const reqs = await pool.query(
-    `SELECT rt.requirement_id, rt.requirement_name, rt.description, sr.is_mandatory
-     FROM scholarship_requirement sr
-     JOIN requirement_type rt ON rt.requirement_id = sr.requirement_id
-     WHERE sr.scholarship_id = $1
-     ORDER BY sr.is_mandatory DESC, rt.requirement_name`,
-    [id]
-  );
-  res.json({ ...sch.rows[0], requirements: reqs.rows });
+  res.json(sch.rows[0]);
 }));
 
 // GET /api/terms: all academic terms, newest first, with is_current / is_past and how many applications the student has in each

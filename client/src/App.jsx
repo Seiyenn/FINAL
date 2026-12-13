@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRole } from './role';
 import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Scholarships from './pages/Scholarships';
@@ -9,6 +10,7 @@ import ApplicationDetail from './pages/ApplicationDetail';
 import Apply from './pages/Apply';
 import EditApplication from './pages/EditApplication';
 
+// Page titles for the top bar (the applications title differs for staff)
 const TITLES = [
   [/^\/$/, 'Dashboard'],
   [/^\/scholarships\/\d+/, 'Scholarship details'],
@@ -54,9 +56,13 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false); // phone drawer, closed when the app opens
   const location = useLocation();
   const navigate = useNavigate();
+  const { role, toggle } = useRole();
+  const staff = role === 'staff';
 
   const path = location.pathname;
-  const pageTitle = (TITLES.find(([re]) => re.test(path)) || [])[1] || '';
+  const pageTitle = staff && /^\/applications$/.test(path)
+    ? 'Applications'
+    : (TITLES.find(([re]) => re.test(path)) || [])[1] || '';
 
   // pages one level below a section get a back arrow
   let backTo = null;
@@ -88,11 +94,24 @@ export default function App() {
 
         <nav className="side-nav" aria-label="Main">
           <NavLink to="/" end>{icons.home}Dashboard</NavLink>
-          <NavLink to="/scholarships">{icons.award}Scholarships</NavLink>
-          <NavLink to="/terms">{icons.calendar}Terms</NavLink>
-          <NavLink to="/applications">{icons.file}My Applications</NavLink>
-          <NavLink to="/apply">{icons.plus}Apply</NavLink>
+          {!staff && <NavLink to="/scholarships">{icons.award}Scholarships</NavLink>}
+          {!staff && <NavLink to="/terms">{icons.calendar}Terms</NavLink>}
+          <NavLink to="/applications">{icons.file}{staff ? 'Applications' : 'My Applications'}</NavLink>
+          {!staff && <NavLink to="/apply">{icons.plus}Apply</NavLink>}
         </nav>
+
+        <div className="side-bottom">
+          <button
+            type="button"
+            className="role-switch"
+            onClick={() => {
+              toggle();
+              navigate('/');
+            }}
+          >
+            {staff ? 'Switch to student view' : 'Switch to staff view'}
+          </button>
+        </div>
       </aside>
 
       <div className="main">
@@ -113,22 +132,23 @@ export default function App() {
             </button>
           )}
           <div className="heading">
-            <span className="page-eyebrow">Student portal</span>
+            <span className="page-eyebrow">{staff ? 'Staff portal' : 'Student portal'}</span>
             <span className="page-title">{pageTitle}</span>
           </div>
           <span className="spacer" />
         </header>
 
         <main className="content">
-          <Routes>
+          {/* key = role, so every page loads fresh data after the switch */}
+          <Routes key={role}>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/scholarships" element={<Scholarships />} />
-            <Route path="/scholarships/:id" element={<ScholarshipDetail />} />
-            <Route path="/terms" element={<Terms />} />
             <Route path="/applications" element={<Applications />} />
             <Route path="/applications/:id" element={<ApplicationDetail />} />
-            <Route path="/applications/:id/edit" element={<EditApplication />} />
-            <Route path="/apply" element={<Apply />} />
+            {!staff && <Route path="/scholarships" element={<Scholarships />} />}
+            {!staff && <Route path="/scholarships/:id" element={<ScholarshipDetail />} />}
+            {!staff && <Route path="/terms" element={<Terms />} />}
+            {!staff && <Route path="/applications/:id/edit" element={<EditApplication />} />}
+            {!staff && <Route path="/apply" element={<Apply />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

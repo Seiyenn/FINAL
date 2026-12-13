@@ -1,25 +1,33 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getApplication, deleteApplication } from '../api';
+import { getApplication, updateApplication, deleteApplication } from '../api';
+import { useRole } from '../role';
 
-// Format a date and time, like "12/12/2026, 2:43:38 PM"
-const fmt = (d) => new Date(d).toLocaleString('en-PH');
+// The statuses staff can choose
+const STATUS_OPTIONS = ['Pending', 'Under Review', 'Approved', 'Rejected'];
+
 // Format a date only, like "December 12, 2026"
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
 
-// One application: progress timeline, status history, details and the required documents
+// One application: progress timeline and details. Students can edit or delete it while Pending; staff change its status.
 export default function ApplicationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [app, setApp] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [newStatus, setNewStatus] = useState('');
+  const [saving, setSaving] = useState(false);
+  const staff = useRole().role === 'staff';
 
   useEffect(() => {
     // load the data from the API and show an error message if it fails
     async function load() {
       try {
-        setApp(await getApplication(id));
+        const data = await getApplication(id);
+        setApp(data);
+        setNewStatus(data.current_status);
       } catch (e) {
         setError(e.message);
       }
@@ -38,42 +46,52 @@ export default function ApplicationDetail() {
     }
   }
 
-  if (error) return <p className="error" role="alert">{error}</p>;
+  // staff: save the chosen status (PUT) and show the updated application
+  async function saveStatus() {
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await updateApplication(id, { status: newStatus });
+      setApp(data);
+      setNotice(`Status changed to ${data.current_status}.`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (error && !app) return <p className="error" role="alert">{error}</p>;
   if (!app) return <p>Loading...</p>;
 
   const pending = app.current_status === 'Pending';
   const decided = app.current_status === 'Approved' || app.current_status === 'Rejected';
-  const lastEntry = app.history[app.history.length - 1];
-  const reviewEntry = app.history.find((h) => h.status === 'Under Review');
-
-  // progress steps, worked out from the real status history
+  // progress steps, worked out from the current status
   const steps = [
-    {
-      title: 'Application submitted',
-      state: 'done',
-      detail: fmtDate(app.history[0] ? app.history[0].status_date : app.submission_date),
-    },
+    { title: 'Application submitted', state: 'done', detail: fmtDate(app.submission_date) },
     {
       title: 'Staff review',
       state: decided ? 'done' : app.current_status === 'Under Review' ? 'current' : 'todo',
       detail: decided
         ? 'Review completed'
         : app.current_status === 'Under Review'
-          ? `In progress${reviewEntry ? `, since ${fmtDate(reviewEntry.status_date)}` : ''}`
+          ? 'In progress'
           : 'Waiting for staff to start',
     },
     {
       title: 'Final decision',
       state: app.current_status === 'Rejected' ? 'rejected' : decided ? 'done' : 'todo',
-      detail: decided
-        ? `${app.current_status}, ${fmtDate(lastEntry.status_date)}`
-        : 'You will be informed of the result here',
+      detail: decided ? app.current_status : staff ? 'Not decided yet' : 'You will be informed of the result here',
       pill: !decided,
     },
   ];
 
   return (
     <div>
+      {notice && <p className="notice" role="status">{notice}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+
       <div className="detail-head">
         <div className="head-row">
           <span className="head-tile">
@@ -123,30 +141,28 @@ export default function ApplicationDetail() {
                 </li>
               ))}
             </ol>
-
-            <h3 className="tl-sub">History</h3>
-            <ul className="tl-history">
-              {app.history.map((h) => (
-                <li key={h.history_no}>
-                  <div>
-                    <strong>{h.status}</strong>
-                    {h.remarks ? <span>{h.remarks}</span> : null}
-                  </div>
-                  <div className="latest">{fmt(h.status_date)}</div>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </div>
 
       <div className="card">
-        <div className="card-title"><h2>Your details</h2></div>
+        <div className="card-title"><h2>{staff ? 'Applicant details' : 'Your details'}</h2></div>
+        {staff && <p><strong>Course:</strong> {app.course}, year {app.year_level}</p>}
         <p><strong>Contact number:</strong> {app.contact_number}</p>
         <p><strong>GWA:</strong> {Number(app.gwa).toFixed(2)}</p>
         <p><strong>Financial need:</strong> {app.financial_need}</p>
         <p><strong>Notes:</strong> {app.notes || 'None'}</p>
-        {pending ? (
+        {staff ? (
+          <div className="status-form">
+            <label htmlFor="new-status"><strong>Status</strong></label>
+            <select id="new-status" value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
+              {STATUS_OPTIONS.map((o) => <option key={o}>{o}</option>)}
+            </select>
+            <button type="button" className="btn" onClick={saveStatus} disabled={saving || newStatus === app.current_status}>
+              {saving ? 'Saving...' : 'Update status'}
+            </button>
+          </div>
+        ) : pending ? (
           <div className="cell-actions">
             <Link className="btn" to={`/applications/${app.application_id}/edit`}>Edit</Link>
             <button type="button" className="btn-danger" onClick={remove}>Delete</button>
@@ -156,25 +172,6 @@ export default function ApplicationDetail() {
             This application is {app.current_status}, so it can no longer be edited or deleted.
           </p>
         )}
-      </div>
-
-      <div className="card">
-        <div className="card-title">
-          <span className="tile">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            </svg>
-          </span>
-          <h2>Required documents</h2>
-        </div>
-        <ul>
-          {app.requirements.map((r) => (
-            <li key={r.requirement_name}>
-              {r.requirement_name}{' '}
-              <span className="latest">({r.is_mandatory ? 'required' : 'optional'})</span>
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

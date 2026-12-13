@@ -86,3 +86,7 @@ export function idParam(router) {
 // The app runs as one signed-in student (no login screen)
 // Id of the student the app acts as (DEMO_STUDENT_ID, default 1)
 export const STUDENT_ID = parseId(process.env.DEMO_STUDENT_ID) || 1;
+
+// Which side of the demo the request comes from: 'staff' or 'student' (default)
+// Reads the X-Role header sent by the client's Student / Staff button (demo only, not security)
+export const roleOf = (req) => (req.get('X-Role') === 'staff' ? 'staff' : 'student');

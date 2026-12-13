@@ -8,7 +8,7 @@ const fmt = (d) =>
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
-// One scholarship: description, eligibility, application period and the required documents
+// One scholarship: description, eligibility, application period
 export default function ScholarshipDetail() {
   const { id } = useParams();
   const [s, setS] = useState(null);
@@ -61,25 +61,6 @@ export default function ScholarshipDetail() {
         <div className="card-title"><h2>About</h2></div>
         <p>{s.description || 'No description.'}</p>
         <p><strong>Eligibility:</strong> {s.eligibility_criteria}</p>
-      </div>
-
-      <div className="card">
-        <div className="card-title"><h2>Required documents</h2></div>
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Document</th><th>Description</th><th>Type</th></tr></thead>
-            <tbody>
-              {s.requirements.map((r) => (
-                <tr key={r.requirement_id}>
-                  <td>{r.requirement_name}</td>
-                  <td>{r.description || ''}</td>
-                  <td>{r.is_mandatory ? 'Required' : 'Optional'}</td>
-                </tr>
-              ))}
-              {s.requirements.length === 0 && <tr><td colSpan="3" className="empty">No documents listed.</td></tr>}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
   );

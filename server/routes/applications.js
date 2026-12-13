@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import pool from '../db.js';
-import { HttpError, invalid, wrap, withTx, str, parseId, idParam, STUDENT_ID } from '../util.js';
+import { HttpError, invalid, wrap, withTx, str, parseId, idParam, roleOf, STUDENT_ID } from '../util.js';
 
-// Applications of the signed-in student: list, view, add, edit, delete
+// Applications: the student lists, views, adds, edits and deletes their own; staff list and view all and change the status
 const router = Router();
 idParam(router);
 
@@ -11,21 +11,29 @@ const STATUSES = ['Pending', 'Under Review', 'Approved', 'Rejected'];
 // Allowed values for the financial need field
 const NEEDS = ['Low', 'Medium', 'High'];
 
-// One application with the names (not just IDs) of its scholarship and term
-async function getApplication(db, id) {
+// The student id a request is limited to (null for staff, who see every student)
+const scopeOf = (req) => (roleOf(req) === 'staff' ? null : STUDENT_ID);
+
+// Staff cannot add or delete applications
+function studentOnly(req) {
+  if (roleOf(req) === 'staff') throw new HttpError(403, 'Staff cannot do this');
+}
+
+// One application with the names (not just IDs) of its scholarship and term (scope = student id, or null for any)
+async function getApplication(db, id, scope) {
   const { rows } = await db.query(
     `SELECT a.application_id, a.student_id, a.scholarship_id, a.term_id,
             a.submission_date, a.current_status, a.notes,
             a.contact_number, a.gwa, a.financial_need,
-            s.student_number,
+            s.student_number, s.course, s.year_level,
             s.first_name || ' ' || s.last_name AS student_name,
             sch.scholarship_name, t.academic_year, t.semester
      FROM applications a
      JOIN students s ON s.student_id = a.student_id
      JOIN scholarships sch ON sch.scholarship_id = a.scholarship_id
      JOIN academic_term t ON t.term_id = a.term_id
-     WHERE a.application_id = $1 AND a.student_id = $2`,
-    [id, STUDENT_ID]
+     WHERE a.application_id = $1 AND ($2::int IS NULL OR a.student_id = $2)`,
+    [id, scope]
   );
   return rows[0];
 }
@@ -89,24 +97,9 @@ async function checkRules(db, a, current) {
   }
 }
 
-// The history table needs a staff id, so the first admin account is used
-async function addHistory(db, id, status, remarks) {
-  await db.query(
-    `INSERT INTO application_status_history
-     (application_id, history_no, status, remarks, updated_by, status_date)
-     VALUES ($1,
-             (SELECT COALESCE(MAX(history_no), 0) + 1
-              FROM application_status_history WHERE application_id = $1),
-             $2, $3,
-             (SELECT staff_id FROM osas_staff WHERE role = 'Admin' ORDER BY staff_id LIMIT 1),
-             NOW())`,
-    [id, status, remarks]
-  );
-}
-
 // ---------- List with search and filter ----------
 // ?q=text (scholarship, year, term)  ?status=Pending
-// GET /api/applications: the student's applications, newest first
+// GET /api/applications: the student's applications (every student's for staff), newest first
 router.get('/applications', wrap(async (req, res) => {
   const status = str(req.query.status) || null;
   if (status && !STATUSES.includes(status)) throw invalid({ status: 'Unknown status' });
@@ -116,48 +109,37 @@ router.get('/applications', wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT a.application_id, a.scholarship_id, a.term_id,
             a.submission_date, a.current_status, a.notes,
-            sch.scholarship_name, t.academic_year, t.semester
+            sch.scholarship_name, t.academic_year, t.semester,
+            s.student_number, s.first_name || ' ' || s.last_name AS student_name
      FROM applications a
+     JOIN students s ON s.student_id = a.student_id
      JOIN scholarships sch ON sch.scholarship_id = a.scholarship_id
      JOIN academic_term t ON t.term_id = a.term_id
-     WHERE a.student_id = $1
+     WHERE ($1::int IS NULL OR a.student_id = $1)
        AND ($2::text IS NULL OR a.current_status = $2)
        AND ($3::text IS NULL OR sch.scholarship_name ILIKE $3
             OR t.academic_year ILIKE $3 OR t.semester ILIKE $3
-            OR a.notes ILIKE $3)
+            OR a.notes ILIKE $3
+            OR s.student_number ILIKE $3
+            OR (s.first_name || ' ' || s.last_name) ILIKE $3)
      ORDER BY a.submission_date DESC`,
-    [STUDENT_ID, status, like]
+    [scopeOf(req), status, like]
   );
   res.json(rows);
 }));
 
 // ---------- View one ----------
-// GET /api/applications/:id: one application with its status history and required documents (404 if it is not the student's)
+// GET /api/applications/:id: one application (404 if it is not the student's)
 router.get('/applications/:id', wrap(async (req, res) => {
-  const id = Number(req.params.id);
-  const app = await getApplication(pool, id);
+  const app = await getApplication(pool, Number(req.params.id), scopeOf(req));
   if (!app) throw new HttpError(404, 'Application not found');
-
-  const history = await pool.query(
-    `SELECT history_no, status, remarks, status_date
-     FROM application_status_history
-     WHERE application_id = $1 ORDER BY history_no`,
-    [id]
-  );
-  const requirements = await pool.query(
-    `SELECT rt.requirement_name, sr.is_mandatory
-     FROM scholarship_requirement sr
-     JOIN requirement_type rt ON rt.requirement_id = sr.requirement_id
-     WHERE sr.scholarship_id = $1
-     ORDER BY sr.is_mandatory DESC, rt.requirement_name`,
-    [app.scholarship_id]
-  );
-  res.json({ ...app, history: history.rows, requirements: requirements.rows });
+  res.json(app);
 }));
 
 // ---------- Add ----------
-// POST /api/applications: check the form and the rules, then save the application as Pending with its first history entry (all in one transaction)
+// POST /api/applications: check the form and the rules, then save the application as Pending (students only)
 router.post('/applications', wrap(async (req, res) => {
+  studentOnly(req);
   const a = readApplication(req.body);
   const created = await withTx(async (db) => {
     await checkRules(db, a, null);
@@ -169,17 +151,26 @@ router.post('/applications', wrap(async (req, res) => {
        RETURNING application_id`,
       [STUDENT_ID, a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need]
     );
-    const id = ins.rows[0].application_id;
-    await addHistory(db, id, 'Pending', 'Application submitted');
-    return getApplication(db, id);
+    return getApplication(db, ins.rows[0].application_id, STUDENT_ID);
   });
   res.status(201).json(created);
 }));
 
 // ---------- Edit (only while Pending) ----------
-// PUT /api/applications/:id: change the fields of a Pending application
+// PUT /api/applications/:id: a student changes the fields of a Pending application;
+// staff send { status } to change the status
 router.put('/applications/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
+  if (roleOf(req) === 'staff') {
+    const status = str(req.body.status);
+    if (!STATUSES.includes(status)) throw invalid({ status: 'Please choose a valid status' });
+    const done = await pool.query(
+      'UPDATE applications SET current_status = $1 WHERE application_id = $2',
+      [status, id]
+    );
+    if (done.rowCount === 0) throw new HttpError(404, 'Application not found');
+    return res.json(await getApplication(pool, id, null));
+  }
   const a = readApplication(req.body);
 
   const updated = await withTx(async (db) => {
@@ -200,14 +191,15 @@ router.put('/applications/:id', wrap(async (req, res) => {
        WHERE application_id = $7`,
       [a.scholarship_id, a.term_id, a.notes, a.contact_number, a.gwa, a.financial_need, id]
     );
-    return getApplication(db, id);
+    return getApplication(db, id, STUDENT_ID);
   });
   res.json(updated);
 }));
 
 // ---------- Delete / withdraw (only while Pending) ----------
-// DELETE /api/applications/:id: remove a Pending application (204, no body)
+// DELETE /api/applications/:id: remove a Pending application (204, no body; students only)
 router.delete('/applications/:id', wrap(async (req, res) => {
+  studentOnly(req);
   const id = Number(req.params.id);
   const found = await pool.query(
     'SELECT current_status FROM applications WHERE application_id = $1 AND student_id = $2',
@@ -217,7 +209,6 @@ router.delete('/applications/:id', wrap(async (req, res) => {
   if (found.rows[0].current_status !== 'Pending') {
     throw new HttpError(400, 'Only pending applications can be deleted');
   }
-  // history rows go with the application (ON DELETE CASCADE)
   await pool.query('DELETE FROM applications WHERE application_id = $1 AND student_id = $2', [id, STUDENT_ID]);
   res.status(204).end();
 }));

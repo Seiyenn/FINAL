@@ -386,8 +386,6 @@ textarea:disabled { background: #f3f2ec; color: var(--muted); }
 }
 
 .tl-sub { margin: 26px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.card .tl-history { list-style: none; margin: 0; padding: 0; }
-.tl-history li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
 
 /* ---------- Application details page ---------- */
 .detail-head {
@@ -439,7 +437,6 @@ textarea:disabled { background: #f3f2ec; color: var(--muted); }
   .detail-meta { flex-direction: column; align-items: flex-start; gap: 8px; }
   .detail-meta > span { padding: 0; border-left: none; }
 }
-.tl-history li strong { margin-right: 10px; }
 
 /* ---------- Scholarships page (search box, cards) ---------- */
 .badge.Open { background: #d8f1e2; color: #14663a; }
@@ -469,3 +466,14 @@ textarea:disabled { background: #f3f2ec; color: var(--muted); }
 .th-sort:hover { background: none; color: var(--navy); }
 a.stat { display: block; color: inherit; text-decoration: none; }
 a.stat:hover { box-shadow: 0 6px 18px rgba(0, 0, 53, .12); }
+
+/* Student / Staff switch button at the bottom of the sidebar */
+.role-switch {
+  width: 100%; padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35);
+  font: inherit; font-weight: 600;
+}
+.role-switch:hover { background: rgba(255,255,255,.12); }
+
+/* Staff status control on the application detail page */
+.status-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { listApplications, deleteApplication } from '../api';
+import { useRole } from '../role';
 import Pager, { usePaging } from '../Pager';
 import SearchBar from '../components/SearchBar';
 import ApplicationTable from '../components/ApplicationTable';
@@ -10,9 +11,10 @@ import ApplicationTable from '../components/ApplicationTable';
 const sortValue = (a, key) =>
   key === 'term' ? `${a.academic_year} ${a.semester}` : a[key];
 
-// List of the student's applications with search, status filter, sorting and paging
+// List of the student's applications (every student's for staff) with search, status filter, sorting and paging
 export default function Applications() {
   const location = useLocation();
+  const staff = useRole().role === 'staff';
   const [params] = useSearchParams(); // /applications?status=Pending comes from the dashboard
 
   const [items, setItems] = useState([]);
@@ -83,10 +85,14 @@ export default function Applications() {
     <div>
       <div className="page-head">
         <div>
-          <h1>My Applications</h1>
-          <p className="page-sub">Track your scholarship applications and their status.</p>
+          <h1>{staff ? 'Applications' : 'My Applications'}</h1>
+          <p className="page-sub">
+            {staff
+              ? 'Review the applications of all students.'
+              : 'Track your scholarship applications and their status.'}
+          </p>
         </div>
-        <Link className="btn" to="/apply">New application</Link>
+        {!staff && <Link className="btn" to="/apply">New application</Link>}
       </div>
 
       {notice && <p className="notice" role="status">{notice}</p>}
@@ -99,6 +105,7 @@ export default function Applications() {
           sort={sort}
           onSort={onSort}
           onDelete={remove}
+          staff={staff}
           loading={loading}
           filtered={!!(query || status)}
         />

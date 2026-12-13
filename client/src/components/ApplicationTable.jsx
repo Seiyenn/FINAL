@@ -10,13 +10,16 @@ const COLUMNS = [
 ];
 
 // Table with sortable headers and the loading / empty / error rows
-export default function ApplicationTable({ rows, sort, onSort, onDelete, loading, filtered }) {
+export default function ApplicationTable({ rows, sort, onSort, onDelete, loading, filtered, staff }) {
+  // staff also see who applied
+  const columns = staff ? [COLUMNS[0], ['student_name', 'Student'], ...COLUMNS.slice(1)] : COLUMNS;
+  const span = columns.length + 2;
   return (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {COLUMNS.map(([key, label]) => (
+            {columns.map(([key, label]) => (
               <th
                 key={key}
                 scope="col"
@@ -33,12 +36,12 @@ export default function ApplicationTable({ rows, sort, onSort, onDelete, loading
         </thead>
         <tbody>
           {rows.map((a) => (
-            <ApplicationRow key={a.application_id} application={a} onDelete={onDelete} />
+            <ApplicationRow key={a.application_id} application={a} onDelete={onDelete} staff={staff} />
           ))}
-          {loading && <tr><td colSpan="7" className="empty">Loading applications...</td></tr>}
+          {loading && <tr><td colSpan={span} className="empty">Loading applications...</td></tr>}
           {!loading && rows.length === 0 && (
             <tr>
-              <td colSpan="7" className="empty">
+              <td colSpan={span} className="empty">
                 {filtered ? 'No applications match your search.' : 'No applications yet.'}
               </td>
             </tr>

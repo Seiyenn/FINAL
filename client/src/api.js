@@ -1,4 +1,6 @@
 // Online: the Vercel API URL. Locally: falls back to the Express server on port 3000.
+import { getRole } from './role';
+
 const BASE = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
 
 // An error from the API: message for the page, fields for the form
@@ -17,7 +19,10 @@ async function request(path, options = {}) {
   try {
     res = await fetch(`${BASE}/api${path}`, {
       ...options,
-      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        'X-Role': getRole(),
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      },
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -46,7 +51,7 @@ export const listApplications = ({ q = '', status = '' } = {}) => {
   if (status) params.set('status', status);
   return request(`/applications?${params}`);
 };
-// One application with its status history
+// One application
 export const getApplication = (id) => request(`/applications/${id}`);
 // Create (POST) a new application
 export const createApplication = (body) => request('/applications', { method: 'POST', body });
