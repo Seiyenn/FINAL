@@ -6,18 +6,13 @@ A student can look at scholarships, send an application, and edit or delete it. 
 
 Made with React, Express and Supabase (PostgreSQL). Hosted on Vercel.
 
-## What's in here
+## Contents
 
 - `client/` the website you see
 - `server/` the API the website talks to
 - `database/db_project.sql` the old MySQL database from our Database project
 - `database/supabase_schema.sql` the new database. Paste it into the Supabase SQL Editor and run it.
 
-## How to run it on your computer
-
-1. Run `database/supabase_schema.sql` in Supabase.
-2. Go to `server/`, copy `.env.example` to `.env`, and paste your `DATABASE_URL`. Then `npm install` and `npm run dev`.
-3. Go to `client/`, copy `.env.example` to `.env`, and set `VITE_API_URL=http://localhost:3000`. Then `npm install` and `npm run dev`.
 
 ## Settings (.env)
 
@@ -25,11 +20,8 @@ Made with React, Express and Supabase (PostgreSQL). Hosted on Vercel.
 - `CLIENT_URL` the website's link (server)
 - `VITE_API_URL` the API's link (client)
 
-The real `.env` files are not uploaded to GitHub, only the `.env.example` ones.
+The real `.env` file is not uploaded to GitHub, only the `.env.example`.
 
-## Putting it online
-
-Make two Vercel projects from the same repo. One uses the `server` folder, the other uses the `client` folder. Add the settings above to each.
 
 ## API
 
@@ -52,10 +44,10 @@ Other tables are read only: `/api/scholarships`, `/api/terms`.
 - Users only see a simple error message, the real one goes to `console.error`
 - No `dangerouslySetInnerHTML`
 
-## What we changed from the Database project
+## Changes from the Original Database Project
 
 - Switched from MySQL to PostgreSQL
 - Added `gwa` and `financial_need` to `applications`
-- Only 4 tables are used now: `applications`, `students`, `scholarships`, `academic_term`. The old file still has all 9.
+- Only 4 tables are used now: `applications`, `students`, `scholarships`, `academic_term`. The old file still has the origianl 9.
 - Removed `assigned_staff_id`, `student_seen_no` and `password_hash`
 - Removed the login. The Student / Staff button does the job now.
