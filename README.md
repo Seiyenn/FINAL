@@ -1,69 +1,61 @@
-# ParSU-SMART (hosted version)
+# ParSU-SMART
 
-Scholarship application tracker for students of Partido State University. The student can browse scholarships and terms, and create, view, edit and delete scholarship applications. A Student / Staff button in the sidebar switches the screens: staff see every student's applications and change their status. The applications table is the major table with full CRUD.
+A website for applying for scholarships at Partido State University.
 
-Stack: React (Vite) on Vercel, Express on Vercel, PostgreSQL on Supabase (no supabase-js, the server uses `pg`).
+A student can look at scholarships, send an application, and edit or delete it. There is a button on the side to switch to "staff view", where you can see everyone's applications and approve or reject them.
 
-## Folder structure
+Made with React, Express and Supabase (PostgreSQL). Hosted on Vercel.
 
-- `client/` React app (`src/api.js` holds every fetch call)
-- `server/` Express REST API (`index.js` exports `app`)
-- `database/db_project.sql` original MySQL export from the Database project
-- `database/supabase_schema.sql` PostgreSQL schema plus sample data (4 tables, 30 applications), one file
+## What's in here
 
-## Run locally
+- `client/` the website you see
+- `server/` the API the website talks to
+- `database/db_project.sql` the old MySQL database from our Database project
+- `database/supabase_schema.sql` the new database. Paste it into the Supabase SQL Editor and run it.
 
-1. In Supabase SQL Editor run `database/supabase_schema.sql` (tables and sample data in one file).
-2. `server/`: copy `.env.example` to `.env`, fill in `DATABASE_URL`, then `npm install` and `npm run dev`.
-3. `client/`: copy `.env.example` to `.env`, set `VITE_API_URL=http://localhost:3000`, then `npm install` and `npm run dev`.
+## How to run it on your computer
 
-## Environment variables
+1. Run `database/supabase_schema.sql` in Supabase.
+2. Go to `server/`, copy `.env.example` to `.env`, and paste your `DATABASE_URL`. Then `npm install` and `npm run dev`.
+3. Go to `client/`, copy `.env.example` to `.env`, and set `VITE_API_URL=http://localhost:3000`. Then `npm install` and `npm run dev`.
 
-| Where | Name | Purpose |
-|---|---|---|
-| server | `DATABASE_URL` | Supabase connection string |
-| server | `CLIENT_URL` | allowed CORS origin (the Vercel client URL) |
-| server | `DEMO_STUDENT_ID` | demo student, default 1 |
-| client | `VITE_API_URL` | URL of the deployed API |
+## Settings (.env)
 
-`.env` files are git-ignored. Only `.env.example` files are committed.
+- `DATABASE_URL` the Supabase connection link (server)
+- `CLIENT_URL` the website's link (server)
+- `VITE_API_URL` the API's link (client)
 
-## Deploy
+The real `.env` files are not uploaded to GitHub, only the `.env.example` ones.
 
-- Server: Vercel project with Root Directory `server`; set `DATABASE_URL` and `CLIENT_URL`.
-- Client: Vercel project with Root Directory `client`; set `VITE_API_URL`. `client/vercel.json` rewrites all routes to `index.html` for React Router.
+## Putting it online
 
-## API (major table: applications)
+Make two Vercel projects from the same repo. One uses the `server` folder, the other uses the `client` folder. Add the settings above to each.
 
-| Method | Route | Success |
-|---|---|---|
-| GET | `/api/applications` (`?q=`, `?status=`) | 200 list |
-| GET | `/api/applications/:id` | 200 one, 404 if missing |
-| POST | `/api/applications` | 201 created |
-| PUT | `/api/applications/:id` | 200 updated (Pending only) |
-| DELETE | `/api/applications/:id` | 204 (Pending only) |
-| GET | `/api/scholarships`, `/api/scholarships/:id`, `/api/terms`, `/api/me` | lookups |
+## API
 
-The client sends an `X-Role: student` or `X-Role: staff` header. For staff the list and detail routes cover all students, PUT takes `{ "status": "Approved" }` and changes only the status, and POST and DELETE answer 403. This is a demo switch only: there is no login, so it is not real access control.
+The main table is `applications`.
 
-Errors use the shape `{ "error": "...", "errors": ["..."] }`; validation errors also include `fields`.
+- `GET /api/applications` get all (you can search with `?q=` and filter with `?status=`)
+- `GET /api/applications/:id` get one
+- `POST /api/applications` add one
+- `PUT /api/applications/:id` edit one
+- `DELETE /api/applications/:id` delete one
 
-Editable columns: `scholarship_id` (required, foreign key), `term_id` (required, foreign key), `gwa`, `financial_need` (Low, Medium, High), `notes`.
+Other tables are read only: `/api/scholarships`, `/api/terms`.
 
-## Security checklist
+## Safety
 
-- SQL uses `$1` placeholders only.
-- `.env` ignored, `.env.example` committed.
-- Server-side validation on POST and PUT, same rules as the browser form.
-- No `dangerouslySetInnerHTML`.
-- Users get generic errors; details go to `console.error`.
-- `/:id` must be a positive integer.
-- The database password is not shared or committed.
+- Database queries use `$1` placeholders
+- Passwords stay in `.env`
+- The server checks everything the form sends
+- The `:id` has to be a positive number
+- Users only see a simple error message, the real one goes to `console.error`
+- No `dangerouslySetInnerHTML`
 
-## Changes from the Database project
+## What we changed from the Database project
 
-- Moved from MySQL to PostgreSQL: `AUTO_INCREMENT` became `SERIAL`, `ENUM` became `VARCHAR` with `CHECK`, `DATETIME` became `TIMESTAMPTZ`.
-- Two new columns on `applications` so the major table has more editable fields: `gwa`, `financial_need`.
-- Tables left out: `osas_staff`, `application_status_history`, `scholarship_requirement`, `requirement_type` and `submitted_document`. Only 4 tables remain: `applications` (full CRUD), and `students`, `scholarships`, `academic_term` (read-only lookups). `db_project.sql` still has all 9.
-- Columns left out of `applications` and `students`: `assigned_staff_id`, `student_seen_no`, `password_hash`.
-- Login and roles removed. A Student / Staff button replaces them; staff can only change the status of an application.
+- Switched from MySQL to PostgreSQL
+- Added `gwa` and `financial_need` to `applications`
+- Only 4 tables are used now: `applications`, `students`, `scholarships`, `academic_term`. The old file still has all 9.
+- Removed `assigned_staff_id`, `student_seen_no` and `password_hash`
+- Removed the login. The Student / Staff button does the job now.
