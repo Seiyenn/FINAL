@@ -1,67 +1,38 @@
 # ParSU-SMART
 
-A scholarship application management website for Partido State University (ParSU). Students can browse scholarships and manage their applications, while staff can review, approve, or reject submissions.
+A website for applying for scholarships at Partido State University.
 
-**Built with:** React, Express, and Supabase (PostgreSQL)  
-**Deployment:** Vercel
+A student can look at scholarships, send an application, and edit or delete it. There is a button on the side to switch to "staff view", where you can see everyone's applications and approve or reject them.
 
-## Project Structure
+Made with React, Express and Supabase (PostgreSQL). Hosted on Vercel.
 
-<<<<<<< HEAD
 ## Contents
-=======
-- `client/` – Frontend
-- `server/` – Backend API
-- `database/db_project.sql` – Original MySQL database
-- `database/supabase_schema.sql` – Supabase database schema
->>>>>>> cc7af4bf78018f3d53eee7aaf7bc4842f1e333b4
 
-## Installation
+- `client/` the website you see
+- `server/` the API the website talks to
+- `database/db_project.sql` the old MySQL database from our Database project
+- `database/supabase_schema.sql` the new database. Paste it into the Supabase SQL Editor and run it.
 
-<<<<<<< HEAD
-=======
-1. Run `database/supabase_schema.sql` in the Supabase SQL Editor.
-2. Set up the server `.env` using `.env.example`.
-3. Set up the client `.env` using `.env.example`.
-4. Run `npm install` in both folders.
-5. Start the server and client using `npm run dev`.
 
-## Environment Variables
->>>>>>> cc7af4bf78018f3d53eee7aaf7bc4842f1e333b4
+## Settings (.env)
 
-- `DATABASE_URL` – Supabase connection string
-- `CLIENT_URL` – Frontend URL
-- `VITE_API_URL` – Backend API URL
+- `DATABASE_URL` the Supabase connection link (server)
+- `CLIENT_URL` the website's link (server)
+- `VITE_API_URL` the API's link (client)
 
-## Deployment
-
-<<<<<<< HEAD
 The real `.env` file is not uploaded to GitHub, only the `.env.example`.
 
-=======
-Deploy the `server/` and `client/` folders as separate Vercel projects and configure their environment variables.
 
-## API Endpoints
+## API
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/applications` | View applications |
-| GET | `/api/applications/:id` | View one application |
-| POST | `/api/applications` | Add application |
-| PUT | `/api/applications/:id` | Update application |
-| DELETE | `/api/applications/:id` | Delete application |
->>>>>>> cc7af4bf78018f3d53eee7aaf7bc4842f1e333b4
+The main table is `applications`.
 
-## Database Updates
+- `GET /api/applications` get all (you can search with `?q=` and filter with `?status=`)
+- `GET /api/applications/:id` get one
+- `POST /api/applications` add one
+- `PUT /api/applications/:id` edit one
+- `DELETE /api/applications/:id` delete one
 
-- Migrated from MySQL to PostgreSQL.
-- Added `gwa` and `financial_need` fields.
-- Uses four main tables: `applications`, `students`, `scholarships`, and `academic_term`.
-- Removed the login system and added Student/Staff view switching.
-
-## Security
-
-<<<<<<< HEAD
 Other tables are read only: `/api/scholarships`, `/api/terms`.
 
 ## Safety
@@ -80,8 +51,3 @@ Other tables are read only: `/api/scholarships`, `/api/terms`.
 - Only 4 tables are used now: `applications`, `students`, `scholarships`, `academic_term`. The old file still has the origianl 9.
 - Removed `assigned_staff_id`, `student_seen_no` and `password_hash`
 - Removed the login. The Student / Staff button does the job now.
-=======
-- Environment variables are excluded from GitHub.
-- Database queries use parameterized statements.
-- Server-side input validation is implemented.
->>>>>>> cc7af4bf78018f3d53eee7aaf7bc4842f1e333b4
