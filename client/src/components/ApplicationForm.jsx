@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listScholarships, listTerms, createApplication, updateApplication } from '../api';
 
-// One form for adding (no `application`) and editing (pre-filled from `application`)
 export default function ApplicationForm({ application, initialScholarship = '' }) {
   const navigate = useNavigate();
   const editing = !!application;
@@ -21,12 +20,9 @@ export default function ApplicationForm({ application, initialScholarship = '' }
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // returns a change handler that updates one form field
   const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
 
-  // fill the two dropdowns
   useEffect(() => {
-    // load the lists, then set the default term for a new application
     async function load() {
       try {
         const [sch, trm] = await Promise.all([listScholarships(), listTerms()]);
@@ -46,8 +42,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     load();
   }, [editing]);
 
-  // checks in the browser before anything is sent
-  // (returns an object of messages, one per invalid field)
   function validate() {
     const f = {};
     if (!form.scholarship_id) f.scholarship_id = 'Please select a scholarship';
@@ -62,7 +56,6 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     return f;
   }
 
-  // validate, then create (POST) or update (PUT) the application and go back to the list
   async function submit(e) {
     e.preventDefault();
     setMessage('');
@@ -95,10 +88,8 @@ export default function ApplicationForm({ application, initialScholarship = '' }
     }
   }
 
-  // error text under a field, if that field has an error
   const fe = (name) =>
     fieldErrors[name] ? <p className="error field-error" id={`${name}-err`}>{fieldErrors[name]}</p> : null;
-  // accessibility attributes that link a field to its error message
   const aria = (name) => ({
     'aria-invalid': !!fieldErrors[name],
     'aria-describedby': fieldErrors[name] ? `${name}-err` : undefined,

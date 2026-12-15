@@ -5,21 +5,16 @@ import { listApplications, listScholarships } from '../api';
 import { STEPS, progressOf } from '../progress';
 
 const DAY = 86400000;
-// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
-// Turn a date from the server into a local date at midnight (avoids time zone shifts)
 const dateOnly = (d) => new Date(`${String(d).slice(0, 10)}T00:00:00`);
 
-// Wrapper that draws the icon shapes inside a 24x24 SVG
 function Ico({ children }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 }
 
-// Whole days left until a scholarship's last application day (the last day itself counts)
 const daysLeft = (s) => Math.ceil((dateOnly(s.application_end_date).getTime() + DAY - Date.now()) / DAY);
 
-// Student home page: status counts, latest application, recent applications and upcoming deadlines
 export default function Dashboard() {
   const { role } = useRole();
   const [apps, setApps] = useState(null);
@@ -27,7 +22,6 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-// load the three lists together and show an error message if any fails
     async function load() {
       try {
         const [a, s] = await Promise.all([listApplications(), listScholarships()]);
@@ -43,7 +37,6 @@ export default function Dashboard() {
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!apps) return <p>Loading...</p>;
 
-  // how many applications have this status
   const count = (status) => apps.filter((a) => a.current_status === status).length;
   const open = scholarships
     .filter((s) => s.is_open)

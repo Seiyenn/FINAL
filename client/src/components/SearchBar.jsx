@@ -1,4 +1,3 @@
-// Search box plus a status filter
 export default function SearchBar({ search, onSearch, status, onStatus }) {
   return (
     <div className="toolbar">

@@ -2,11 +2,9 @@ import { Link } from 'react-router-dom';
 import StatusBadge from './StatusBadge';
 import { STEPS, progressOf } from '../progress';
 
-// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 
-// One table row (the data-label texts are shown as captions when the table turns into cards on phones). Students get Edit and Delete while the application is Pending; staff only get View.
 export default function ApplicationRow({ application: a, onDelete, staff }) {
   const pending = a.current_status === 'Pending';
   const step = progressOf(a);

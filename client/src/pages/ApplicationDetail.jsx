@@ -3,14 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getApplication, updateApplication, deleteApplication } from '../api';
 import { useRole } from '../role';
 
-// The statuses staff can choose
 const STATUS_OPTIONS = ['Pending', 'Under Review', 'Approved', 'Rejected'];
 
-// Format a date only, like "December 12, 2026"
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
 
-// One application: progress timeline and details. Students can edit or delete it while Pending; staff change its status.
 export default function ApplicationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -22,7 +19,6 @@ export default function ApplicationDetail() {
   const staff = useRole().role === 'staff';
 
   useEffect(() => {
-    // load the data from the API and show an error message if it fails
     async function load() {
       try {
         const data = await getApplication(id);
@@ -35,7 +31,6 @@ export default function ApplicationDetail() {
     load();
   }, [id]);
 
-  // ask for confirmation, delete (DELETE) the application, then go back to the list
   async function remove() {
     if (!window.confirm(`Delete application #${app.application_id}? This cannot be undone.`)) return;
     try {
@@ -46,7 +41,6 @@ export default function ApplicationDetail() {
     }
   }
 
-  // staff: save the chosen status (PUT) and show the updated application
   async function saveStatus() {
     setSaving(true);
     setError('');
@@ -67,7 +61,6 @@ export default function ApplicationDetail() {
 
   const pending = app.current_status === 'Pending';
   const decided = app.current_status === 'Approved' || app.current_status === 'Rejected';
-  // progress steps, worked out from the current status
   const steps = [
     { title: 'Application submitted', state: 'done', detail: fmtDate(app.submission_date) },
     {

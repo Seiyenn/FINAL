@@ -1,6 +1,5 @@
 import ApplicationRow from './ApplicationRow';
 
-// Sortable columns: [data key, header label]
 const COLUMNS = [
   ['application_id', 'ID'],
   ['scholarship_name', 'Scholarship'],
@@ -9,9 +8,7 @@ const COLUMNS = [
   ['current_status', 'Status'],
 ];
 
-// Table with sortable headers and the loading / empty / error rows
 export default function ApplicationTable({ rows, sort, onSort, onDelete, loading, filtered, staff }) {
-  // staff also see who applied
   const columns = staff ? [COLUMNS[0], ['student_name', 'Student'], ...COLUMNS.slice(1)] : COLUMNS;
   const span = columns.length + 2;
   return (

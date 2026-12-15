@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API, readJson } from '../api';
 
-// must match the transitions in the backend
 const NEXT = {
   Pending: ['Under Review'],
   'Under Review': ['Approved', 'Rejected'],
 };
 
-// One form for both adding (no `application`) and editing (pre-filled from `application`)
 export default function ApplicationForm({ application }) {
   const navigate = useNavigate();
   const editing = !!application;
@@ -31,7 +29,6 @@ export default function ApplicationForm({ application }) {
 
   const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
 
-  // fill the three dropdowns
   useEffect(() => {
     Promise.all(
       ['students', 'scholarships', 'terms'].map((name) =>
@@ -45,7 +42,6 @@ export default function ApplicationForm({ application }) {
         setStudents(stu);
         setScholarships(sch);
         setTerms(trm);
-        // a new application starts on the current term
         if (!editing) {
           const current = trm.find((t) => t.is_current) || trm[0];
           if (current) setForm((f) => ({ ...f, term_id: String(current.term_id) }));
@@ -54,7 +50,6 @@ export default function ApplicationForm({ application }) {
       .catch(() => setLoadError('Could not load the lists. Please refresh the page.'));
   }, [editing]);
 
-  // checks in the browser before anything is sent
   function validate() {
     const f = {};
     if (!form.student_id) f.student_id = 'Please select a student';

@@ -5,7 +5,6 @@ import App from './App.jsx';
 import { RoleProvider } from './role.jsx';
 import './index.css';
 
-// Start the app: mount React into #root and enable page routing
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

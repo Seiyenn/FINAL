@@ -2,20 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getScholarship } from '../api';
 
-// Format a date like "Dec 12, 2026"
 const fmt = (d) =>
   new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 
-// One scholarship: description, eligibility, application period
 export default function ScholarshipDetail() {
   const { id } = useParams();
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // load the data from the API and show an error message if it fails
     async function load() {
       try {
         setS(await getScholarship(id));

@@ -6,16 +6,13 @@ import Pager, { usePaging } from '../Pager';
 import SearchBar from '../components/SearchBar';
 import ApplicationTable from '../components/ApplicationTable';
 
-// value used to sort each column
-// Value used to sort each column
 const sortValue = (a, key) =>
   key === 'term' ? `${a.academic_year} ${a.semester}` : a[key];
 
-// List of the student's applications (every student's for staff) with search, status filter, sorting and paging
 export default function Applications() {
   const location = useLocation();
   const staff = useRole().role === 'staff';
-  const [params] = useSearchParams(); // /applications?status=Pending comes from the dashboard
+  const [params] = useSearchParams();
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,9 +21,8 @@ export default function Applications() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(params.get('status') || '');
-  const [sort, setSort] = useState({ key: 'submission_date', dir: 'desc' }); // newest first
+  const [sort, setSort] = useState({ key: 'submission_date', dir: 'desc' });
 
-  // wait a moment after typing before asking the server
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(t);
@@ -36,7 +32,6 @@ export default function Applications() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    // fetch the rows for the current search and status filter
     async function load() {
       try {
         const data = await listApplications({ q: query, status });
@@ -51,7 +46,6 @@ export default function Applications() {
     return () => { cancelled = true; };
   }, [query, status]);
 
-  // sort the loaded rows by the chosen column
   const sorted = useMemo(() => {
     const dir = sort.dir === 'asc' ? 1 : -1;
     return [...items].sort((x, y) => {
@@ -63,11 +57,9 @@ export default function Applications() {
 
   const paging = usePaging(sorted, 10, query + status + sort.key + sort.dir);
 
-  // click on a header: sort by it, or flip the direction if it is already the sorted column
   const onSort = (key) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
-  // confirm, delete (DELETE) the application, then take it off the list
   async function remove(a) {
     if (!window.confirm(`Delete application #${a.application_id} (${a.scholarship_name})? This cannot be undone.`)) return;
     setNotice('');

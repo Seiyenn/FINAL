@@ -10,7 +10,6 @@ import ApplicationDetail from './pages/ApplicationDetail';
 import Apply from './pages/Apply';
 import EditApplication from './pages/EditApplication';
 
-// Page titles for the top bar (the applications title differs for staff)
 const TITLES = [
   [/^\/$/, 'Dashboard'],
   [/^\/scholarships\/\d+/, 'Scholarship details'],
@@ -22,11 +21,9 @@ const TITLES = [
   [/^\/apply/, 'New application'],
 ];
 
-// Wrapper that draws the icon shapes inside a 24x24 SVG
 function Icon({ children }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 }
-// Sidebar icons
 const icons = {
   home: (
     <Icon>
@@ -51,9 +48,8 @@ const icons = {
   ),
 };
 
-// Page shell: sidebar, top bar and the routes. Everything else renders inside <main>.
 export default function App() {
-  const [menuOpen, setMenuOpen] = useState(false); // phone drawer, closed when the app opens
+  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { role, toggle } = useRole();
@@ -64,15 +60,12 @@ export default function App() {
     ? 'Applications'
     : (TITLES.find(([re]) => re.test(path)) || [])[1] || '';
 
-  // pages one level below a section get a back arrow
   let backTo = null;
   if (path.startsWith('/scholarships/')) backTo = '/scholarships';
   else if (path === '/apply' || path.startsWith('/applications/')) backTo = '/applications';
 
-  // close the phone menu after choosing a page, and when Escape is pressed
   useEffect(() => setMenuOpen(false), [path]);
   useEffect(() => {
-    // closes the menu when Escape is pressed
     const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -139,7 +132,6 @@ export default function App() {
         </header>
 
         <main className="content">
-          {/* key = role, so every page loads fresh data after the switch */}
           <Routes key={role}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/applications" element={<Applications />} />
