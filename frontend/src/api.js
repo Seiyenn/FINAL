@@ -1,4 +1,3 @@
-// On Vercel this comes from VITE_API_URL; locally it falls back to port 3000
 export const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000`;
 
 function tokenExpired(token) {
@@ -23,9 +22,7 @@ export function getToken() {
 
 export const getRole = () => localStorage.getItem('role');
 export const isAdmin = () => !!getToken() && getRole() === 'Admin';
-// staff + admin: verify documents, change status
 export const canReview = () => !!getToken() && ['Staff', 'Admin'].includes(getRole());
-// student + admin: apply, upload documents
 export const canApply = () => !!getToken() && ['Student', 'Admin'].includes(getRole());
 
 export async function authFetch(url, options = {}) {

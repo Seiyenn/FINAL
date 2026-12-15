@@ -26,7 +26,6 @@ export default function App() {
   const loggedIn = !!getToken();
   const isAuthPage = ['/login', '/register'].includes(location.pathname);
 
-  // pages that sit one level below another page get a back arrow
   let backTo = null;
   if (location.pathname.startsWith('/applications/')) backTo = '/applications';
   else if (
@@ -36,14 +35,12 @@ export default function App() {
     backTo = '/scholarships';
   }
 
-  // keep the top bar name in sync after a profile edit
   useEffect(() => {
     const update = () => setName(localStorage.getItem('name') || '');
     window.addEventListener('profile-updated', update);
     return () => window.removeEventListener('profile-updated', update);
   }, []);
 
-  // Not logged in: only Login and Register are reachable, no sidebar
   if (!loggedIn) {
     return (
       <div className="auth-page">
@@ -56,7 +53,6 @@ export default function App() {
     );
   }
 
-  // Logged in: Login and Register send you to the dashboard
   if (isAuthPage) return <Navigate to="/" replace />;
 
   return (

@@ -19,7 +19,6 @@ export default function Applications() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
-  // wait a moment after typing before asking the server
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(t);
@@ -46,7 +45,6 @@ export default function Applications() {
 
   const paging = usePaging(items, 10, query + statusFilter);
 
-  // admin: any application, student: only their own Pending ones
   const canEdit = (a) => role !== 'Student' || a.current_status === 'Pending';
   const canDelete = (a) => role === 'Admin' || (student && a.current_status === 'Pending');
 

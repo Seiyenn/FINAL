@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { API, authFetch, getRole } from '../api';
 
-// must match the transitions in the backend
 const NEXT = {
   Pending: ['Under Review'],
   'Under Review': ['Approved', 'Rejected'],
@@ -12,8 +11,8 @@ export default function EditApplication() {
   const { id } = useParams();
   const navigate = useNavigate();
   const role = getRole();
-  const canCore = role === 'Student' || role === 'Admin'; // scholarship, term, notes
-  const canStatus = role === 'Staff' || role === 'Admin'; // status
+  const canCore = role === 'Student' || role === 'Admin';
+  const canStatus = role === 'Staff' || role === 'Admin';
 
   const [app, setApp] = useState(null);
   const [students, setStudents] = useState([]);
@@ -44,7 +43,6 @@ export default function EditApplication() {
         setScholarships(sch);
         setTerms(t);
         setStudents(stu);
-        // pre-fill the form with the saved values
         setForm({
           student_id: String(a.student_id),
           scholarship_id: String(a.scholarship_id),
@@ -57,7 +55,6 @@ export default function EditApplication() {
       .catch(() => setLoadError('Application not found'));
   }, [id, role]);
 
-  // checks in the browser before anything is sent
   function validate() {
     const f = {};
     if (role === 'Admin' && !form.student_id) f.student_id = 'Please select a student';

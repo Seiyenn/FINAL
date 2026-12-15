@@ -2,19 +2,17 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { API, authFetch, canReview, canApply } from '../api';
 
-// must match the transitions in the backend
 const NEXT = {
   Pending: ['Under Review'],
   'Under Review': ['Approved', 'Rejected'],
 };
 
-// uploaded names start with a timestamp, so hide it when displaying
 const shortName = (n) => n.replace(/^\d{10,}-/, '');
 
 export default function ApplicationDetail() {
   const { id } = useParams();
-  const reviewer = canReview(); // staff + admin: verify, reject, change status
-  const uploader = canApply();  // student + admin: upload, replace
+  const reviewer = canReview();
+  const uploader = canApply();
   const [app, setApp] = useState(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -74,7 +72,6 @@ export default function ApplicationDetail() {
   }
 
   async function openDocument(docId) {
-    // open the tab right away so the browser does not block it as a popup
     const tab = window.open('', '_blank');
     try {
       const res = await authFetch(`${API}/api/documents/${docId}/file`);
@@ -106,7 +103,6 @@ export default function ApplicationDetail() {
         alert('Application status updated successfully.');
         load();
       } else {
-        // Display the actual error returned by the backend.
         alert(data.error || 'Unable to update application status.');
       }
     } catch (err) {
@@ -161,7 +157,6 @@ export default function ApplicationDetail() {
 
   const nextOptions = NEXT[app.current_status] || [];
 
-  // requirements that have no uploaded document yet
   const missing = requirements.filter(
     (r) => !app.documents.some((d) => d.requirement_name === r.requirement_name)
   );

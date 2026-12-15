@@ -4,12 +4,10 @@ export function usePaging(items, perPage = 10, resetKey = '') {
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(items.length / perPage));
 
-  // back to page 1 when a search or filter changes
   useEffect(() => {
     setPage(1);
   }, [resetKey]);
 
-  // step back if the list shrinks (after a delete, for example)
   useEffect(() => {
     if (page > pages) setPage(pages);
   }, [page, pages]);

@@ -12,7 +12,6 @@ const empty = {
   application_end_date: '',
 };
 
-// date from the API -> yyyy-mm-dd for the date inputs
 const toInput = (d) => {
   const x = new Date(d);
   const m = String(x.getMonth() + 1).padStart(2, '0');
@@ -27,7 +26,7 @@ export default function CreateScholarship() {
 
   const [form, setForm] = useState(empty);
   const [reqTypes, setReqTypes] = useState([]);
-  const [chosen, setChosen] = useState({}); // requirement_id -> is_mandatory
+  const [chosen, setChosen] = useState({});
   const [newReq, setNewReq] = useState({ requirement_name: '', description: '' });
   const [reqMessage, setReqMessage] = useState('');
   const [message, setMessage] = useState('');
