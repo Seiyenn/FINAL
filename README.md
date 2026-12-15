@@ -50,4 +50,4 @@ Other tables are read only: `/api/scholarships`, `/api/terms`.
 - Added `gwa` and `financial_need` to `applications`
 - Only 4 tables are used now: `applications`, `students`, `scholarships`, `academic_term`. The old file still has the original 9.
 - Removed `assigned_staff_id`, `student_seen_no` and `password_hash`
-- Removed the login. The Student / Staff button does the job now.
+- Removed the login. Added Student / Staff button instead.
